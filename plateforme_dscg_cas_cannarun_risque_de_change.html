@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSCG Finance — Cas CANNARUN (Risque de change)</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Transition douce pour les cartes et modales */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Styles spécifiques pour l'impression du corrigé final */
+        @media print {
+            header, .no-print { display: none !important; }
+            body { background-color: #ffffff; }
+            .print-full { box-shadow: none !important; border: none !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- En-tête fixe avec progression et accès permanent à l'énoncé -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
+                    DSCG
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">
+                        Cas SAKHARON / CANNARUN
+                    </h1>
+                    <p class="text-xs text-slate-500 font-medium">
+                        Finance — Découverte du risque de change
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span id="header-progress-text" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-full border border-indigo-100">
+                    Question 1 / 14
+                </span>
+                <button
+                    type="button"
+                    onclick="openAnnexeModal()"
+                    class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 px-3.5 py-2 rounded-xl transition cursor-pointer"
+                >
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Énoncé & Annexe</span>
+                </button>
+            </div>
+        </div>
+        <!-- Barre de progression -->
+        <div class="w-full h-1.5 bg-slate-100">
+            <div id="progress-bar" class="h-full bg-indigo-600 transition-all duration-300 ease-out" style="width: 7%;"></div>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        
+        <!-- Vue Quiz (question par question) -->
+        <div id="quiz-view" class="space-y-5">
+
+            <!-- Bandeau de section + Repères de cours dépliables -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <button
+                    type="button"
+                    onclick="toggleCourseBox()"
+                    class="w-full px-5 py-3.5 bg-amber-50/80 hover:bg-amber-50 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                >
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                        </span>
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-800 block">Repères de cours — Notions clés</span>
+                            <span id="course-title" class="text-sm font-semibold text-slate-800"></span>
+                        </div>
+                    </div>
+                    <span id="course-toggle-label" class="text-xs font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-1 rounded-lg shrink-0">
+                        Masquer
+                    </span>
+                </button>
+                <div id="course-content" class="px-5 py-4 text-sm text-slate-700 space-y-2.5 border-t border-amber-100 bg-white leading-relaxed">
+                    <!-- Injecté par JS -->
+                </div>
+            </div>
+
+            <!-- Carte de la question courante -->
+            <section id="question-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 fade-in">
+                <!-- Méta-informations de la question -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <span id="section-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                        Partie 1 • Question 3.1
+                    </span>
+                    <span id="type-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        QCM
+                    </span>
+                </div>
+
+                <!-- Énoncé de la question -->
+                <h2 id="question-title" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug mb-2">
+                    <!-- Injecté par JS -->
+                </h2>
+                <p id="question-subtitle" class="text-sm text-slate-600 mb-5 hidden leading-relaxed">
+                    <!-- Injecté par JS -->
+                </p>
+
+                <!-- Zone de réponse dynamique (QCM ou Chiffrée) -->
+                <div id="answer-area" class="space-y-3">
+                    <!-- Injecté par JS -->
+                </div>
+
+                <!-- Message d'erreur de saisie (ex: rien sélectionné) -->
+                <div id="input-warning" class="hidden mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    </svg>
+                    <span id="input-warning-text">Veuillez saisir ou sélectionner une réponse avant de valider.</span>
+                </div>
+
+                <!-- Bouton de validation -->
+                <div id="validate-container" class="mt-6 flex items-center justify-end">
+                    <button
+                        type="button"
+                        id="btn-validate"
+                        onclick="validateCurrentQuestion()"
+                        class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+                    >
+                        Valider ma réponse
+                    </button>
+                </div>
+
+                <!-- Zone de feedback & Correction officielle (affichée après validation) -->
+                <div id="feedback-container" class="hidden mt-6 space-y-4 fade-in">
+                    
+                    <!-- Statut : Correct ou Incorrect -->
+                    <div id="feedback-banner" class="p-4 rounded-xl border flex items-start gap-3">
+                        <div id="feedback-icon" class="shrink-0 mt-0.5"></div>
+                        <div class="space-y-1 text-sm">
+                            <p id="feedback-status" class="font-bold text-base"></p>
+                            <p id="feedback-detail" class="leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- Encadré Correction officielle à recopier -->
+                    <div class="rounded-xl border-2 border-indigo-200 bg-indigo-50/50 p-4 sm:p-5">
+                        <div class="flex items-center gap-2 mb-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                </svg>
+                            </span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">
+                                Correction officielle — À prendre en note
+                            </span>
+                        </div>
+                        <div id="official-correction-text" class="text-sm sm:text-[15px] text-slate-800 leading-relaxed space-y-2 bg-white p-4 rounded-lg border border-indigo-100 shadow-xs">
+                            <!-- Injecté par JS -->
+                        </div>
+                    </div>
+
+                    <!-- Bouton Question suivante -->
+                    <div class="pt-2 flex items-center justify-end">
+                        <button
+                            type="button"
+                            id="btn-next"
+                            onclick="nextQuestion()"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+                        >
+                            <span id="btn-next-label">Question suivante</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Vue Finale : Bilan et Corrigé officiel complet -->
+        <div id="summary-view" class="hidden space-y-6 fade-in">
+            
+            <!-- Carte de score -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center no-print">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900 mb-1">Parcours terminé !</h2>
+                <p class="text-sm text-slate-600 mb-5">
+                    Vous avez balayé l'ensemble du cas SAKHARON / CANNARUN.
+                </p>
+                <div class="inline-flex items-baseline gap-2 bg-slate-50 border border-slate-200 px-6 py-3 rounded-2xl mb-6">
+                    <span class="text-sm font-medium text-slate-600">Votre score :</span>
+                    <span id="final-score" class="text-3xl font-extrabold text-indigo-600">0 / 14</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                        type="button"
+                        onclick="copyFullCorrection()"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        <span id="copy-btn-label">Copier tout le corrigé officiel</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick="window.print()"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition cursor-pointer"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                        </svg>
+                        <span>Imprimer / PDF</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick="restartQuiz()"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition cursor-pointer"
+                    >
+                        <span>Recommencer</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Corrigé officiel complet structuré pour vérification de la prise de notes -->
+            <div id="full-correction-box" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6 print-full">
+                <div class="border-b border-slate-200 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Document de synthèse</span>
+                    <h3 class="text-xl font-bold text-slate-900 mt-1">Corrigé officiel complet — Cas SAKHARON / CANNARUN</h3>
+                    <p class="text-xs text-slate-500 mt-1">Vérifiez que l'intégralité de ces éléments figure bien dans vos notes.</p>
+                </div>
+
+                <!-- 3.1 -->
+                <div class="space-y-2.5 text-sm text-slate-800 leading-relaxed">
+                    <h4 class="text-base font-bold text-slate-900 bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-200">
+                        3.1. À quel risque de change est confrontée la société CANNARUN pour l’opération décrite en annexe ? Préciser sa position longue ou courte.
+                    </h4>
+                    <p>Le risque de change auquel l’entreprise peut faire face est un <strong>risque de change de nature commerciale</strong>. Les créances et dettes en monnaie étrangère résultent d’opérations d’exportation ou d’importation. Ces opérations se concluent souvent en devises étrangères et il est possible de faire face à une évolution défavorable du taux de change entre la date de l’opération commerciale et son règlement.</p>
+                    <p>En position d’exportateur, le risque est de subir la dépréciation de la devise étrangère qui entraîne une diminution du montant de la créance. En position d’importateur, le risque de change est une appréciation de la devise étrangère qui a pour conséquence l’augmentation du montant de la dette.</p>
+                    <p>Concernant les opérations avec l’étranger de CANNARUN, celle-ci craint donc une évolution défavorable des cours qui entraînerait une perte de change. Dans le cas de sa dette où elle est en <strong>position courte donc importatrice</strong>, le risque est qu’une hausse du cours du dollar entraîne une augmentation de la dette convertie en euros : si la valeur du dollar augmente, la dette payée sera plus élevée une fois convertie en euros.</p>
+                </div>
+
+                <!-- 3.2 -->
+                <div class="space-y-2.5 text-sm text-slate-800 leading-relaxed">
+                    <h4 class="text-base font-bold text-slate-900 bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-200">
+                        3.2. Calculer le résultat au dénouement de l’opération et indiquer l’outil de couverture le plus pertinent.
+                    </h4>
+                    <p><strong>DETTE de 1 700 000 $ :</strong> L’entreprise doit s’assurer du montant de dollars qu’elle va obtenir en convertissant ses euros afin de régler sa dette en dollars. Elle peut donc :</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>soit acheter un <strong>Call USD/EUR</strong> lui donnant le droit d’acheter à l’échéance des dollars contre des euros au prix d’exercice de 1 $ = 0,785 € moyennant le paiement d’une prime de 1 % ;</li>
+                        <li>soit acheter un <strong>contrat d’achat à terme</strong> lui permettant d’acheter des dollars à terme au cours fixé au contrat 1 $ = 0,786 €.</li>
+                    </ul>
+                    <div class="pl-3 border-l-2 border-indigo-300 space-y-1.5 my-2">
+                        <p class="font-semibold text-slate-900">1) Call USD/EUR :</p>
+                        <p>• Au 17/06, la dette est évaluée à : 1 700 000 × 0,78 = <strong>1 326 000 €</strong>.</p>
+                        <p>• Versement de la prime de 1 % au 17/06 : 1 326 000 × 1 % = <strong>13 260 €</strong>.</p>
+                        <p>• Dette évaluée au cours garanti du Call : 1 700 000 × 0,785 = <strong>1 334 500 €</strong>.</p>
+                        <p>• Décaissement net avec exercice du Call : 1 334 500 + 13 260 = <strong>1 347 760 €</strong>.</p>
+                        <p>• Au 30/09, l’évolution réelle du cours permet une conversion de la dette à : 1 700 000 × 0,79 = <strong>1 343 000 €</strong>. Ainsi, l’exercice de l’option est intéressant dans la mesure où le dollar s’est apprécié (décaissement net au prix du marché : 1 343 000 + 13 260 = <strong>1 356 260 €</strong>).</p>
+                    </div>
+                    <div class="pl-3 border-l-2 border-emerald-400 space-y-1.5 my-2">
+                        <p class="font-semibold text-slate-900">2) Contrat d’achat à terme :</p>
+                        <p>• CANNARUN est tenue de dénouer son contrat à terme ferme au cours garanti : 1 700 000 × 0,786 = <strong>1 336 200 €</strong>.</p>
+                    </div>
+                    <p><strong>Conclusion :</strong> le <strong>contrat d’achat à terme</strong> est donc l’outil le plus adapté à cette situation car il permet de minimiser le montant décaissé en euros (1 336 200 € contre 1 347 760 € avec le Call).</p>
+                </div>
+
+                <!-- 3.3 -->
+                <div class="space-y-2.5 text-sm text-slate-800 leading-relaxed">
+                    <h4 class="text-base font-bold text-slate-900 bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-200">
+                        3.3. Options négociables sur futures sur devises : quelle flexibilité permet ce type de contrat ?
+                    </h4>
+                    <p>Les options négociables sur futures de devises représentent une combinaison de deux instruments dérivés : un <strong>contrat à terme conditionnel</strong> (options négociables) et un <strong>contrat à terme ferme</strong> (futures sur devises).</p>
+                    <p>Les options négociables sur futures sur devises sont à <strong>deux temps</strong> :</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>1er temps :</strong> elles permettent d’acheter (ou de vendre) un contrat future à une certaine échéance, ce contrat future possédant quant à lui une autre échéance ;</li>
+                        <li><strong>2e temps :</strong> à la deuxième échéance, l’exercice du future donne le droit de livrer (ou se faire livrer) les devises.</li>
+                    </ul>
+                    <p>Le sous-jacent du contrat à terme conditionnel (ou optionnel) est représenté, dans ce cas-là, par des contrats futures (de devises). Le choix des futures comme sous-jacents se justifie par la <strong>grande liquidité</strong> des futures (sur devises), la <strong>standardisation</strong> des contrats futures et le <strong>risque de contrepartie pratiquement inexistant</strong> puisque ces contrats sont traités sur les marchés organisés.</p>
+                    <p>L’objectif de ce type de contrat est d’<strong>assurer une entreprise contre le risque de change, tout en profitant, éventuellement, d’une évolution favorable du cours de la devise</strong>.</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modale Énoncé & Annexe (consultable à tout moment) -->
+    <div id="annexe-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Énoncé & Annexe — Cas CANNARUN</h3>
+                    <p class="text-xs text-slate-500">Données de référence du sujet DSCG</p>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeAnnexeModal()"
+                    class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition cursor-pointer"
+                    aria-label="Fermer"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 sm:p-6 overflow-y-auto text-sm text-slate-700 space-y-4 leading-relaxed">
+                <div>
+                    <h4 class="font-bold text-slate-900 mb-1">Contexte général</h4>
+                    <p>Dans le cadre de ses activités opérationnelles et financières, le groupe <strong>SAKHARON</strong> est exposé aux risques de marché (risque de taux d’intérêt, de change, de commodités et d’énergie) ainsi qu’au risque de liquidité. Parmi ses filiales, la société <strong>CANNARUN</strong> s’approvisionne en engrais et autres intrants à l’étranger et exporte une partie de sa production. Elle utilise le dollar américain ($) comme monnaie d’échange avec ses partenaires internationaux.</p>
+                </div>
+                <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-4 space-y-3">
+                    <h4 class="font-bold text-indigo-950">Annexe — Gestion du risque de change</h4>
+                    <p>La société CANNARUN possède une <strong>dette de 1 700 000 $</strong> auprès d’un fournisseur, contractée à l’occasion d’un achat d’intrants le <strong>17 juin N</strong> (règlement prévu le <strong>30 septembre N</strong>).</p>
+                    <div>
+                        <p class="font-semibold text-slate-900 mb-1">Outils de couverture proposés par la banque :</p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li><strong>Call USD/EUR</strong> — échéance 30/09/N — cours garanti : <strong>1 $ = 0,785 €</strong> — Prime : <strong>1 %</strong> du nominal en euros (au 17/06/N).</li>
+                            <li><strong>Contrat d’achat à terme de dollars</strong> — échéance 30/09/N — cours garanti : <strong>1 $ = 0,786 €</strong>.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 mb-1">Évolution des cours constatée :</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1.5">
+                            <div class="bg-white rounded-lg p-2.5 border border-indigo-100 text-center">
+                                <span class="block text-xs text-slate-500">17 juin N</span>
+                                <span class="font-bold text-slate-900">1 $ = 0,780 €</span>
+                            </div>
+                            <div class="bg-white rounded-lg p-2.5 border border-indigo-100 text-center">
+                                <span class="block text-xs text-slate-500">25 août N</span>
+                                <span class="font-bold text-slate-900">1 $ = 0,785 €</span>
+                            </div>
+                            <div class="bg-white rounded-lg p-2.5 border border-indigo-100 text-center">
+                                <span class="block text-xs text-slate-500">30 septembre N</span>
+                                <span class="font-bold text-slate-900">1 $ = 0,790 €</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end">
+                <button
+                    type="button"
+                    onclick="closeAnnexeModal()"
+                    class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition cursor-pointer"
+                >
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script principal de la plateforme -->
+    <script>
+        // =========================================================================
+        // 1. DONNÉES PÉDAGOGIQUES (REPÈRES DE COURS & 14 QUESTIONS PROGRESSIVES)
+        // =========================================================================
+
+        const courseModules = {
+            part1: {
+                title: "Niveaux de risque de change & Position longue / courte",
+                html: `
+                    <p><strong class="text-slate-900">• Les 3 natures du risque de change :</strong><br>
+                    1) <em>Commercial (ou de transaction)</em> : lié aux importations/exportations (dettes fournisseurs ou créances clients en devises) entre la facturation et le règlement.<br>
+                    2) <em>Financier</em> : lié aux emprunts ou prêts en devises étrangères.<br>
+                    3) <em>Patrimonial (ou de conversion)</em> : lié à la consolidation des bilans de filiales étrangères.</p>
+                    <p><strong class="text-slate-900">• Position de change :</strong><br>
+                    — <em>Position longue</em> : créances en devises &gt; dettes (ex. : exportateur qui doit recevoir des dollars).<br>
+                    — <em>Position courte</em> : dettes en devises &gt; créances (ex. : importateur qui doit payer des dollars).</p>
+                `
+            },
+            part2: {
+                title: "Dénouement, Call (option d'achat) et Contrat d'achat à terme",
+                html: `
+                    <p><strong class="text-slate-900">• Qu'est-ce que le dénouement ?</strong> C'est l'étape finale à l'échéance (30/09/N) où l'entreprise exécute ou abandonne sa couverture, règle sa dette et constate son <em>décaissement net définitif en euros</em> (y compris la prime éventuelle).</p>
+                    <p><strong class="text-slate-900">• Call USD/EUR (contrat à terme conditionnel) :</strong> donne le <em>droit</em> (et non l'obligation) d'acheter des dollars à un cours garanti (prix d'exercice), moyennant le versement immédiat d'une <em>prime</em> non remboursable.</p>
+                    <p><strong class="text-slate-900">• Contrat d'achat à terme (contrat à terme ferme) :</strong> <em>engagement obligatoire</em> d'acheter les dollars à l'échéance au cours garanti. Aucune prime à payer, mais impossible de renoncer si le marché devient plus favorable.</p>
+                `
+            },
+            part3: {
+                title: "Contrats Futures & Options négociables sur futures sur devises",
+                html: `
+                    <p><strong class="text-slate-900">• Contrat Future sur devises :</strong> contrat à terme ferme (comme le contrat à terme bancaire), mais <em>standardisé</em> et négocié sur un <em>marché organisé</em> avec une chambre de compensation (risque de contrepartie quasi nul, forte liquidité).</p>
+                    <p><strong class="text-slate-900">• Option négociable sur futures sur devises :</strong> option (contrat conditionnel) dont le sous-jacent est un contrat <em>future</em>. Mécanisme en <strong>deux temps</strong> : 1) l'option donne le droit d'acheter/vendre un future à une première échéance ; 2) à la seconde échéance, le future donne droit à la livraison des devises.</p>
+                `
+            }
+        };
+
+        const questions = [
+            // --- PARTIE 1 : QUESTION 3.1 ---
+            {
+                id: 1,
+                partKey: "part1",
+                autoOpenCourse: true,
+                sectionLabel: "Partie 1 • Question 3.1 — Qualification du risque",
+                type: "mcq",
+                title: "Dans l'opération décrite en annexe (dette de 1 700 000 $ suite à un achat d'intrants le 17 juin N, payable le 30 septembre N), à quelle nature de risque de change CANNARUN est-elle exposée ?",
+                options: [
+                    { key: "A", text: "Un risque de change financier, car le délai de règlement dépasse trois mois." },
+                    { key: "B", text: "Un risque de change commercial, car il résulte d'une dette issue d'une opération d'importation." },
+                    { key: "C", text: "Un risque de change patrimonial, car CANNARUN est une filiale consolidée du groupe SAKHARON." },
+                    { key: "D", text: "Un risque de liquidité pur, le montant en dollars étant déjà figé sur la facture." }
+                ],
+                correctKey: "B",
+                explanation: "Toute créance ou dette en devises issue d'une opération d'importation ou d'exportation relève du risque de change commercial.",
+                officialCorrection: `
+                    <p><strong>3.1. Qualification du risque :</strong></p>
+                    <p>Le risque de change auquel l’entreprise peut faire face est un <strong>risque de change de nature commerciale</strong>. Les créances et dettes en monnaie étrangère résultent d’opérations d’exportation ou d’importation. Ces opérations se concluent souvent en devises étrangères et il est possible de faire face à une évolution défavorable du taux de change entre la date de l’opération commerciale et son règlement.</p>
+                `
+            },
+            {
+                id: 2,
+                partKey: "part1",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 1 • Question 3.1 — Position de change",
+                type: "mcq",
+                title: "Quelle est la position de change de la société CANNARUN sur le dollar américain (USD) pour cette opération ?",
+                options: [
+                    { key: "A", text: "Position longue, car la dette porte sur un montant élevé en dollars." },
+                    { key: "B", text: "Position courte, car l'échéance de règlement (3 mois et demi) est à court terme." },
+                    { key: "C", text: "Position courte, car elle est importatrice et détient une dette à régler en dollars." },
+                    { key: "D", text: "Position longue, car elle devra convertir des euros pour acheter des dollars." }
+                ],
+                correctKey: "C",
+                explanation: "La position ne dépend jamais de la durée, mais du sens des flux en devises : ayant une dette en USD (importatrice), CANNARUN est en position courte.",
+                officialCorrection: `
+                    <p>En position d’exportateur, le risque est de subir la dépréciation de la devise étrangère qui entraîne une diminution du montant de la créance. En position d’importateur, le risque de change est une appréciation de la devise étrangère qui a pour conséquence l’augmentation du montant de la dette.</p>
+                `
+            },
+            {
+                id: 3,
+                partKey: "part1",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 1 • Question 3.1 — Sens du risque redouté",
+                type: "mcq",
+                title: "Compte tenu de sa position courte (importatrice), quelle évolution du taux de change la société CANNARUN redoute-t-elle d'ici le 30 septembre N ?",
+                options: [
+                    { key: "A", text: "Une appréciation (hausse) du dollar par rapport à l'euro, qui augmenterait le montant de sa dette convertie en euros." },
+                    { key: "B", text: "Une dépréciation (baisse) du dollar par rapport à l'euro, qui réduirait la valeur de sa facture." },
+                    { key: "C", text: "Une appréciation de l'euro par rapport au dollar, qui l'obligerait à verser davantage d'euros." },
+                    { key: "D", text: "Une stabilité du cours du dollar, qui rendrait la couverture bancaire sans objet." }
+                ],
+                correctKey: "A",
+                explanation: "Si le dollar monte (par exemple de 0,780 € à 0,790 €), chaque dollar coûte plus cher en euros : la dette à payer en euros s'alourdit.",
+                officialCorrection: `
+                    <p>Concernant les opérations avec l’étranger de CANNARUN, celle-ci craint donc une évolution défavorable des cours qui entraînerait une perte de change. Dans le cas de sa dette où elle est en <strong>position courte donc importatrice</strong>, le risque est qu’une hausse du cours du dollar entraîne une augmentation de la dette convertie en euros : si la valeur du dollar augmente, la dette payée sera plus élevée une fois convertie en euros.</p>
+                `
+            },
+
+            // --- PARTIE 2 : QUESTION 3.2 (CALL) ---
+            {
+                id: 4,
+                partKey: "part2",
+                autoOpenCourse: true,
+                sectionLabel: "Partie 2 • Question 3.2 — Étude du Call USD/EUR (1/6)",
+                type: "numeric",
+                title: "Calculez la contre-valeur en euros de la dette de 1 700 000 $ à la date de l'opération (17 juin N).",
+                subtitle: "Rappel annexe : au 17 juin N, le cours est de 1 $ = 0,780 €.",
+                placeholder: "Ex. : 1 250 000",
+                formatHint: "Format attendu : montant en euros (ex. : 1 250 000 € ou 1250000). Les espaces, points, virgules et symboles sont acceptés.",
+                expectedValue: 1326000,
+                displayAnswer: "1 326 000 €",
+                explanation: "1 700 000 $ × 0,780 € = 1 326 000 €.",
+                officialCorrection: `
+                    <p><strong>3.2. Résultat au dénouement et outil le plus pertinent — DETTE de 1 700 000 $ :</strong></p>
+                    <p>L’entreprise doit s’assurer du montant de dollars qu’elle va obtenir en convertissant ses euros afin de régler sa dette en dollars. Elle peut soit acheter un Call USD/EUR (prix d’exercice 1 $ = 0,785 €, prime de 1 %), soit acheter un contrat d’achat à terme (cours garanti 1 $ = 0,786 €).</p>
+                    <p><strong>Call USD/EUR :</strong> Au 17/06, la dette est évaluée à : <strong>1 700 000 × 0,78 = 1 326 000 €</strong>.</p>
+                `
+            },
+            {
+                id: 5,
+                partKey: "part2",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 2 • Question 3.2 — Étude du Call USD/EUR (2/6)",
+                type: "numeric",
+                title: "Calculez le montant de la prime du Call versée dès le 17 juin N.",
+                subtitle: "Rappel annexe : la prime est fixée à 1 % du nominal de la dette en euros au 17 juin N.",
+                placeholder: "Ex. : 12 500",
+                formatHint: "Format attendu : montant en euros (ex. : 12 500 €).",
+                expectedValue: 13260,
+                displayAnswer: "13 260 €",
+                explanation: "1 326 000 € × 1 % = 13 260 €. Cette prime est définitivement payée au départ, que l'option soit exercée ou non.",
+                officialCorrection: `
+                    <p>Versement de la prime de 1 % au 17/06 : <strong>1 326 000 × 1 % = 13 260 €</strong>.</p>
+                `
+            },
+            {
+                id: 6,
+                partKey: "part2",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 2 • Question 3.2 — Étude du Call USD/EUR (3/6)",
+                type: "numeric",
+                title: "Si CANNARUN exerce son Call au 30 septembre N, quelle est la valeur de la dette convertie au cours garanti du Call (hors prime) ?",
+                subtitle: "Rappel annexe : cours garanti (prix d'exercice) du Call USD/EUR : 1 $ = 0,785 €.",
+                placeholder: "Ex. : 1 310 000",
+                formatHint: "Format attendu : montant en euros hors prime (ex. : 1 310 000 €).",
+                expectedValue: 1334500,
+                displayAnswer: "1 334 500 €",
+                explanation: "1 700 000 $ × 0,785 € = 1 334 500 €.",
+                officialCorrection: `
+                    <p>Dette évaluée au cours garanti du Call : <strong>1 700 000 × 0,785 = 1 334 500 €</strong>.</p>
+                `
+            },
+            {
+                id: 7,
+                partKey: "part2",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 2 • Question 3.2 — Étude du Call USD/EUR (4/6)",
+                type: "numeric",
+                title: "Au 30 septembre N, quel serait le montant de la dette convertie directement au cours réel du marché (hors prime) ?",
+                subtitle: "Rappel annexe : au 30/09/N, le cours réel est de 1 $ = 0,790 € (le cours intermédiaire du 25/08 n'intervient pas au dénouement).",
+                placeholder: "Ex. : 1 360 000",
+                formatHint: "Format attendu : montant en euros hors prime (ex. : 1 360 000 €).",
+                expectedValue: 1343000,
+                displayAnswer: "1 343 000 €",
+                explanation: "1 700 000 $ × 0,790 € = 1 343 000 €.",
+                officialCorrection: `
+                    <p>Au 30/09, l’évolution réelle du cours permet une conversion de la dette à : <strong>1 700 000 × 0,79 = 1 343 000 €</strong>.</p>
+                `
+            },
+            {
+                id: 8,
+                partKey: "part2",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 2 • Question 3.2 — Étude du Call USD/EUR (5/6)",
+                type: "mcq",
+                title: "Au 30 septembre N (cours du marché : 0,790 € vs cours garanti du Call : 0,785 €), quelle décision CANNARUN doit-elle prendre ?",
+                options: [
+                    { key: "A", text: "Abandonner le Call, car le cours du marché est supérieur au cours garanti." },
+                    { key: "B", text: "Exercer le Call, car le dollar s'est apprécié et l'option permet d'acheter les dollars moins cher que sur le marché." },
+                    { key: "C", text: "Abandonner le Call afin de se faire rembourser la prime de 13 260 €." },
+                    { key: "D", text: "Exercer le Call rétroactivement à la date du 25 août N (0,785 €)." }
+                ],
+                correctKey: "B",
+                explanation: "En tant qu'acheteur de dollars, on cherche le cours le plus bas : 0,785 € (Call) est plus avantageux que 0,790 € (marché). La prime n'est jamais remboursée.",
+                officialCorrection: `
+                    <p>Ainsi, l’exercice de l’option est intéressant dans la mesure où le dollar s’est apprécié.</p>
+                `
+            },
+            {
+                id: 9,
+                partKey: "part2",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 2 • Question 3.2 — Étude du Call USD/EUR (6/6)",
+                type: "numeric",
+                title: "En incluant la prime versée au départ, quel est le décaissement net total de CANNARUN avec l'exercice du Call ?",
+                subtitle: "Additionnez la dette au cours garanti du Call (1 334 500 €) et la prime versée le 17/06 (13 260 €).",
+                placeholder: "Ex. : 1 350 000",
+                formatHint: "Format attendu : décaissement net total en euros (ex. : 1 350 000 €).",
+                expectedValue: 1347760,
+                displayAnswer: "1 347 760 €",
+                explanation: "1 334 500 € + 13 260 € = 1 347 760 € (contre 1 343 000 € + 13 260 € = 1 356 260 € si l'option avait été abandonnée).",
+                officialCorrection: `
+                    <p>Décaissement net avec exercice du Call : <strong>1 334 500 + 13 260 = 1 347 760 €</strong>.</p>
+                    <p><em>(Pour comparaison, décaissement net au prix du marché : 1 343 000 + 13 260 = 1 356 260 €.)</em></p>
+                `
+            },
+
+            // --- PARTIE 2 : QUESTION 3.2 (ACHAT À TERME & CONCLUSION) ---
+            {
+                id: 10,
+                partKey: "part2",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 2 • Question 3.2 — Contrat d'achat à terme",
+                type: "numeric",
+                title: "Avec le contrat d'achat à terme (cours garanti : 1 $ = 0,786 €), quel montant CANNARUN devra-t-elle décaisser au dénouement ?",
+                subtitle: "Rappel : sur un contrat à terme ferme, il n'y a pas de prime à verser et l'entreprise est tenue de dénouer au cours garanti.",
+                placeholder: "Ex. : 1 320 000",
+                formatHint: "Format attendu : montant en euros (ex. : 1 320 000 €).",
+                expectedValue: 1336200,
+                displayAnswer: "1 336 200 €",
+                explanation: "1 700 000 $ × 0,786 € = 1 336 200 €.",
+                officialCorrection: `
+                    <p><strong>Contrat d’achat à terme :</strong> CANNARUN est tenue de dénouer son contrat à terme ferme au cours garanti : <strong>1 700 000 × 0,786 = 1 336 200 €</strong>.</p>
+                `
+            },
+            {
+                id: 11,
+                partKey: "part2",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 2 • Question 3.2 — Arbitrage final",
+                type: "mcq",
+                title: "En comparant les deux solutions (1 347 760 € avec le Call vs 1 336 200 € avec l'achat à terme), quel est l'outil de couverture le plus pertinent ?",
+                options: [
+                    { key: "A", text: "Le Call USD/EUR, car son prix d'exercice (0,785 €) est inférieur au cours à terme (0,786 €)." },
+                    { key: "B", text: "Le contrat d'achat à terme, car il permet de minimiser le montant total décaissé en euros." },
+                    { key: "C", text: "L'absence de couverture, car le cours au comptant au 30/09 (1 343 000 €) est inférieur au coût total du Call." },
+                    { key: "D", text: "Les deux outils sont strictement équivalents au dénouement." }
+                ],
+                correctKey: "B",
+                explanation: "Malgré un cours garanti légèrement plus élevé (0,786 € contre 0,785 €), l'absence de prime rend le contrat d'achat à terme moins coûteux de 11 560 €.",
+                officialCorrection: `
+                    <p><strong>En conclusion :</strong> le <strong>contrat d’achat à terme</strong> est donc l’outil le plus adapté à cette situation car il permet de minimiser le montant décaissé en euros.</p>
+                `
+            },
+
+            // --- PARTIE 3 : QUESTION 3.3 (OPTIONS SUR FUTURES) ---
+            {
+                id: 12,
+                partKey: "part3",
+                autoOpenCourse: true,
+                sectionLabel: "Partie 3 • Question 3.3 — Architecture du contrat",
+                type: "mcq",
+                title: "Les options négociables sur futures sur devises combinent deux instruments dérivés. De quelle combinaison s'agit-il ?",
+                options: [
+                    { key: "A", text: "Deux contrats à terme fermes aux échéances décalées." },
+                    { key: "B", text: "Un contrat à terme conditionnel (l'option négociable) ayant pour sous-jacent un contrat à terme ferme (le future sur devises)." },
+                    { key: "C", text: "Un contrat à terme ferme (le future) ayant pour sous-jacent une option de gré à gré." },
+                    { key: "D", text: "Un emprunt en devises couplé à un placement monétaire à taux fixe." }
+                ],
+                correctKey: "B",
+                explanation: "C'est une option (contrat conditionnel) qui porte sur un contrat future (contrat ferme), avec un fonctionnement en deux temps.",
+                officialCorrection: `
+                    <p><strong>3.3. Flexibilité des options négociables sur futures sur devises :</strong></p>
+                    <p>Les options négociables sur futures de devises représentent une combinaison de deux instruments dérivés : un <strong>contrat à terme conditionnel</strong> (options négociables) et un <strong>contrat à terme ferme</strong> (futures sur devises).</p>
+                    <p>Les options négociables sur futures sur devises sont à <strong>deux temps</strong> :<br>
+                    • <strong>1er temps :</strong> elles permettent d’acheter (ou de vendre) un contrat future à une certaine échéance, ce contrat future possédant quant à lui une autre échéance ;<br>
+                    • <strong>2e temps :</strong> à la deuxième échéance, l’exercice du future donne le droit de livrer (ou se faire livrer) les devises.</p>
+                `
+            },
+            {
+                id: 13,
+                partKey: "part3",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 3 • Question 3.3 — Intérêt du sous-jacent Future",
+                type: "mcq",
+                title: "Pourquoi utilise-t-on des contrats futures sur devises comme sous-jacents de ces options ?",
+                options: [
+                    { key: "A", text: "Parce que les futures sont des contrats sur-mesure adaptés au centime près à chaque facture." },
+                    { key: "B", text: "Parce qu'ils suppriment totalement le paiement d'une prime d'option." },
+                    { key: "C", text: "Pour leur grande liquidité, leur standardisation et un risque de contrepartie pratiquement inexistant sur les marchés organisés." },
+                    { key: "D", text: "Parce qu'ils dispensent l'entreprise de régler sa dette en devises à l'échéance." }
+                ],
+                correctKey: "C",
+                explanation: "Les marchés organisés (avec chambre de compensation) assurent liquidité, standardisation et élimination quasi totale du risque de contrepartie.",
+                officialCorrection: `
+                    <p>Le sous-jacent du contrat à terme conditionnel (ou optionnel) est représenté, dans ce cas-là, par des contrats futures (de devises). Le choix des futures comme sous-jacents se justifie par la <strong>grande liquidité</strong> des futures (sur devises), la <strong>standardisation</strong> des contrats futures et le <strong>risque de contrepartie pratiquement inexistant</strong> puisque ces contrats sont traités sur les marchés organisés.</p>
+                `
+            },
+            {
+                id: 14,
+                partKey: "part3",
+                autoOpenCourse: false,
+                sectionLabel: "Partie 3 • Question 3.3 — Objectif stratégique",
+                type: "mcq",
+                title: "En définitive, quel est l'objectif principal recherché par une entreprise utilisant une option négociable sur futures sur devises ?",
+                options: [
+                    { key: "A", text: "Figer définitivement un cours de change sans aucun coût initial, quelle que soit l'évolution du marché." },
+                    { key: "B", text: "S'assurer contre le risque de change tout en profitant, éventuellement, d'une évolution favorable du cours de la devise." },
+                    { key: "C", text: "Décaler librement la date de règlement de sa dette fournisseur sans accord commercial." },
+                    { key: "D", text: "Transformer un risque de change commercial en risque de taux d'intérêt." }
+                ],
+                correctKey: "B",
+                explanation: "C'est tout l'intérêt de la composante optionnelle : se protéger contre une hausse défavorable tout en gardant la liberté de profiter d'une baisse favorable.",
+                officialCorrection: `
+                    <p>L’objectif de ce type de contrat est d’<strong>assurer une entreprise contre le risque de change, tout en profitant, éventuellement, d’une évolution favorable du cours de la devise</strong>.</p>
+                `
+            }
+        ];
+
+        // =========================================================================
+        // 2. ÉTAT DE L'APPLICATION
+        // =========================================================================
+
+        let currentIndex = 0;
+        let score = 0;
+        let selectedMcqKey = null;
+        let isValidated = false;
+        let isCourseOpen = true;
+
+        // =========================================================================
+        // 3. PARSEUR SOUPLE POUR LES RÉPONSES CHIFFRÉES
+        // =========================================================================
+
+        /**
+         * Compare la saisie de l'étudiant avec la valeur attendue.
+         * Gère : insensibilité à la casse, espaces (normaux/insécables), symboles (€, eur, euros),
+         * points et virgules (séparateurs de milliers ou décimaux) et tolérance d'arrondi (±1 €).
+         */
+        function evaluateNumericAnswer(rawInput, expectedValue) {
+            if (!rawInput || typeof rawInput !== "string") {
+                return { valid: false, isCorrect: false };
+            }
+
+            // Nettoyage : minuscules, retrait des mentions monétaires et des espaces
+            let cleaned = rawInput
+                .toLowerCase()
+                .replace(/euros?|eur|€|\$|usd/g, "")
+                .replace(/[\s\u00A0\u202F]+/g, "")
+                .trim();
+
+            if (!cleaned) {
+                return { valid: false, isCorrect: false };
+            }
+
+            // Vérifie que la chaîne ne contient que des caractères numériques plausibles
+            if (!/^-?[\d.,]+$/.test(cleaned)) {
+                return { valid: false, isCorrect: false };
+            }
+
+            const candidates = [];
+
+            const dotCount = (cleaned.match(/\./g) || []).length;
+            const commaCount = (cleaned.match(/,/g) || []).length;
+
+            if (dotCount > 0 && commaCount > 0) {
+                // Les deux sont présents : le dernier à droite est le séparateur décimal
+                const lastDot = cleaned.lastIndexOf(".");
+                const lastComma = cleaned.lastIndexOf(",");
+                if (lastComma > lastDot) {
+                    // Format français : 1.326.000,00
+                    candidates.push(parseFloat(cleaned.replace(/\./g, "").replace(",", ".")));
+                } else {
+                    // Format anglo-saxon : 1,326,000.00
+                    candidates.push(parseFloat(cleaned.replace(/,/g, "")));
+                }
+            } else if (dotCount > 1) {
+                // Plusieurs points : séparateurs de milliers (ex: 1.326.000)
+                candidates.push(parseFloat(cleaned.replace(/\./g, "")));
+            } else if (commaCount > 1) {
+                // Plusieurs virgules : séparateurs de milliers (ex: 1,326,000)
+                candidates.push(parseFloat(cleaned.replace(/,/g, "")));
+            } else if (dotCount === 1 || commaCount === 1) {
+                // Un seul séparateur : peut être décimal (1326000,00) ou millier (13.260)
+                const sep = dotCount === 1 ? "." : ",";
+                const parts = cleaned.split(sep);
+                // Interprétation décimale
+                candidates.push(parseFloat(cleaned.replace(",", ".")));
+                // Si exactement 3 chiffres après le séparateur, on teste aussi l'interprétation "milliers"
+                if (parts[1].length === 3 && parts[0].length > 0) {
+                    candidates.push(parseFloat(parts[0] + parts[1]));
+                }
+            } else {
+                candidates.push(parseFloat(cleaned));
+            }
+
+            // Tolérance d'arrondi de ±1 €
+            const tolerance = 1;
+            const isCorrect = candidates.some(
+                (val) => !isNaN(val) && Math.abs(val - expectedValue) <= tolerance
+            );
+
+            return { valid: true, isCorrect };
+        }
+
+        // =========================================================================
+        // 4. RENDU DE LA QUESTION COURANTE
+        // =========================================================================
+
+        function renderQuestion() {
+            const q = questions[currentIndex];
+            selectedMcqKey = null;
+            isValidated = false;
+
+            // Mise à jour de l'en-tête et de la barre de progression
+            document.getElementById("header-progress-text").textContent = `Question ${currentIndex + 1} / ${questions.length}`;
+            const progressPct = Math.round(((currentIndex + 1) / questions.length) * 100);
+            document.getElementById("progress-bar").style.width = `${progressPct}%`;
+
+            // Mise à jour du bloc Repères de cours
+            const course = courseModules[q.partKey];
+            document.getElementById("course-title").textContent = course.title;
+            document.getElementById("course-content").innerHTML = course.html;
+            isCourseOpen = q.autoOpenCourse;
+            updateCourseVisibility();
+
+            // Badges et textes
+            document.getElementById("section-badge").textContent = q.sectionLabel;
+            document.getElementById("type-badge").textContent = q.type === "mcq" ? "QCM" : "Question chiffrée";
+            document.getElementById("question-title").textContent = `${q.id}. ${q.title}`;
+
+            const subtitleEl = document.getElementById("question-subtitle");
+            if (q.subtitle) {
+                subtitleEl.textContent = q.subtitle;
+                subtitleEl.classList.remove("hidden");
+            } else {
+                subtitleEl.classList.add("hidden");
+            }
+
+            // Réinitialisation des zones d'état
+            document.getElementById("input-warning").classList.add("hidden");
+            document.getElementById("feedback-container").classList.add("hidden");
+            document.getElementById("validate-container").classList.remove("hidden");
+
+            // Construction de la zone de réponse
+            const answerArea = document.getElementById("answer-area");
+            answerArea.innerHTML = "";
+
+            if (q.type === "mcq") {
+                q.options.forEach((opt) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.id = `mcq-opt-${opt.key}`;
+                    btn.onclick = () => selectMcqOption(opt.key);
+                    btn.className =
+                        "w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 transition flex items-start gap-3.5 cursor-pointer group";
+                    btn.innerHTML = `
+                        <span id="mcq-badge-${opt.key}" class="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-indigo-100 text-slate-700 group-hover:text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 transition">
+                            ${opt.key}
+                        </span>
+                        <span class="text-sm sm:text-[15px] text-slate-800 leading-snug">${opt.text}</span>
+                    `;
+                    answerArea.appendChild(btn);
+                });
+            } else {
+                // Question chiffrée
+                answerArea.innerHTML = `
+                    <div class="space-y-2.5">
+                        <label for="numeric-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Votre calcul
+                        </label>
+                        <div class="relative max-w-md">
+                            <input
+                                type="text"
+                                id="numeric-input"
+                                autocomplete="off"
+                                inputmode="decimal"
+                                placeholder="${q.placeholder}"
+                                class="w-full px-4 py-3.5 pr-12 rounded-xl border-2 border-slate-300 focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 outline-none text-base font-semibold text-slate-900 transition"
+                            />
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold select-none">€</span>
+                        </div>
+                        <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>${q.formatHint}</span>
+                        </p>
+                    </div>
+                `;
+                // Validation avec la touche Entrée
+                const inputEl = document.getElementById("numeric-input");
+                inputEl.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" && !isValidated) {
+                        validateCurrentQuestion();
+                    }
+                });
+                setTimeout(() => inputEl.focus(), 50);
+            }
+
+            // Animation douce de la carte
+            const card = document.getElementById("question-card");
+            card.classList.remove("fade-in");
+            void card.offsetWidth;
+            card.classList.add("fade-in");
+        }
+
+        function selectMcqOption(key) {
+            if (isValidated) return;
+            selectedMcqKey = key;
+            document.getElementById("input-warning").classList.add("hidden");
+
+            const q = questions[currentIndex];
+            q.options.forEach((opt) => {
+                const btn = document.getElementById(`mcq-opt-${opt.key}`);
+                const badge = document.getElementById(`mcq-badge-${opt.key}`);
+                if (opt.key === key) {
+                    btn.className =
+                        "w-full text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 transition flex items-start gap-3.5 cursor-pointer";
+                    badge.className =
+                        "w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5";
+                } else {
+                    btn.className =
+                        "w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 transition flex items-start gap-3.5 cursor-pointer group";
+                    badge.className =
+                        "w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-indigo-100 text-slate-700 group-hover:text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 transition";
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. VALIDATION & AFFICHAGE DE LA CORRECTION OFFICIELLE
+        // =========================================================================
+
+        function validateCurrentQuestion() {
+            if (isValidated) return;
+
+            const q = questions[currentIndex];
+            const warningBox = document.getElementById("input-warning");
+            const warningText = document.getElementById("input-warning-text");
+            let isCorrect = false;
+
+            if (q.type === "mcq") {
+                if (!selectedMcqKey) {
+                    warningText.textContent = "Veuillez sélectionner une réponse (A, B, C ou D) avant de valider.";
+                    warningBox.classList.remove("hidden");
+                    return;
+                }
+                isCorrect = selectedMcqKey === q.correctKey;
+
+                // Verrouillage et coloration des options QCM
+                q.options.forEach((opt) => {
+                    const btn = document.getElementById(`mcq-opt-${opt.key}`);
+                    const badge = document.getElementById(`mcq-badge-${opt.key}`);
+                    btn.disabled = true;
+                    btn.classList.remove("cursor-pointer");
+
+                    if (opt.key === q.correctKey) {
+                        btn.className = "w-full text-left p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 flex items-start gap-3.5";
+                        badge.className = "w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5";
+                    } else if (opt.key === selectedMcqKey && !isCorrect) {
+                        btn.className = "w-full text-left p-4 rounded-xl border-2 border-rose-400 bg-rose-50/70 flex items-start gap-3.5";
+                        badge.className = "w-7 h-7 rounded-lg bg-rose-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5";
+                    } else {
+                        btn.className = "w-full text-left p-4 rounded-xl border border-slate-200 bg-slate-50/60 opacity-65 flex items-start gap-3.5";
+                        badge.className = "w-7 h-7 rounded-lg bg-slate-200 text-slate-500 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5";
+                    }
+                });
+            } else {
+                const inputEl = document.getElementById("numeric-input");
+                const evalRes = evaluateNumericAnswer(inputEl.value, q.expectedValue);
+
+                if (!evalRes.valid) {
+                    warningText.textContent = "Veuillez saisir un montant numérique valide (ex. : 1 250 000 €).";
+                    warningBox.classList.remove("hidden");
+                    inputEl.focus();
+                    return;
+                }
+
+                isCorrect = evalRes.isCorrect;
+                inputEl.disabled = true;
+                inputEl.classList.remove("border-slate-300", "focus:border-indigo-600");
+                if (isCorrect) {
+                    inputEl.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-900");
+                } else {
+                    inputEl.classList.add("border-rose-400", "bg-rose-50", "text-rose-900");
+                }
+            }
+
+            // Mise à jour du score et de l'état
+            isValidated = true;
+            if (isCorrect) score++;
+
+            warningBox.classList.add("hidden");
+            document.getElementById("validate-container").classList.add("hidden");
+
+            // Configuration du bandeau de feedback
+            const banner = document.getElementById("feedback-banner");
+            const icon = document.getElementById("feedback-icon");
+            const status = document.getElementById("feedback-status");
+            const detail = document.getElementById("feedback-detail");
+
+            if (isCorrect) {
+                banner.className = "p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 flex items-start gap-3";
+                icon.innerHTML = `<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`;
+                status.textContent = "Bonne réponse !";
+                detail.textContent = q.explanation;
+            } else {
+                banner.className = "p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 flex items-start gap-3";
+                icon.innerHTML = `<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`;
+                status.textContent = q.type === "numeric"
+                    ? `Ce n'est pas exact — Réponse attendue : ${q.displayAnswer}`
+                    : `Ce n'est pas la bonne réponse — Réponse attendue : ${q.correctKey}`;
+                detail.textContent = q.explanation;
+            }
+
+            // Affichage de la correction officielle à recopier
+            document.getElementById("official-correction-text").innerHTML = q.officialCorrection;
+
+            // Libellé du bouton suivant
+            document.getElementById("btn-next-label").textContent =
+                currentIndex === questions.length - 1
+                    ? "Terminer et voir le corrigé complet"
+                    : "Question suivante";
+
+            document.getElementById("feedback-container").classList.remove("hidden");
+        }
+
+        function nextQuestion() {
+            if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            } else {
+                showSummary();
+            }
+        }
+
+        // =========================================================================
+        // 6. SYNTHÈSE FINALE, COPIE & INTERACTIONS UI
+        // =========================================================================
+
+        function showSummary() {
+            document.getElementById("quiz-view").classList.add("hidden");
+            document.getElementById("summary-view").classList.remove("hidden");
+            document.getElementById("header-progress-text").textContent = "Terminé";
+            document.getElementById("progress-bar").style.width = "100%";
+            document.getElementById("final-score").textContent = `${score} / ${questions.length}`;
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function restartQuiz() {
+            currentIndex = 0;
+            score = 0;
+            document.getElementById("summary-view").classList.add("hidden");
+            document.getElementById("quiz-view").classList.remove("hidden");
+            renderQuestion();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function toggleCourseBox() {
+            isCourseOpen = !isCourseOpen;
+            updateCourseVisibility();
+        }
+
+        function updateCourseVisibility() {
+            const content = document.getElementById("course-content");
+            const label = document.getElementById("course-toggle-label");
+            if (isCourseOpen) {
+                content.classList.remove("hidden");
+                label.textContent = "Masquer";
+            } else {
+                content.classList.add("hidden");
+                label.textContent = "Afficher";
+            }
+        }
+
+        function openAnnexeModal() {
+            document.getElementById("annexe-modal").classList.remove("hidden");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeAnnexeModal() {
+            document.getElementById("annexe-modal").classList.add("hidden");
+            document.body.style.overflow = "";
+        }
+
+        // Fermer la modale en cliquant sur le fond sombre ou avec Échap
+        document.getElementById("annexe-modal").addEventListener("click", (e) => {
+            if (e.target.id === "annexe-modal") closeAnnexeModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeAnnexeModal();
+        });
+
+        // Copie du corrigé complet dans le presse-papiers (compatible iFrame)
+        function copyFullCorrection() {
+            const box = document.getElementById("full-correction-box");
+            const textToCopy = box.innerText;
+            const textarea = document.createElement("textarea");
+            textarea.value = textToCopy;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand("copy");
+                const btnLabel = document.getElementById("copy-btn-label");
+                btnLabel.textContent = "Corrigé copié !";
+                setTimeout(() => {
+                    btnLabel.textContent = "Copier tout le corrigé officiel";
+                }, 2500);
+            } catch (err) {
+                console.error("Erreur lors de la copie :", err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Lancement initial au chargement de la page
+        window.onload = function () {
+            renderQuestion();
+        };
+    </script>
+</body>
+</html>
