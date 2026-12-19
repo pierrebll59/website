@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DCG UE 6 – Chapitre 8 : La gestion du BFRE</title>
+
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              700: '#1e3a8a',
+              800: '#172554',
+              900: '#0f172a',
+              950: '#090d1f',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Styles complémentaires pour la fluidité, les formules mathématiques et l'impression paysage de la carte mentale */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Fraction mathématique propre */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.25rem;
+      font-size: 0.92em;
+      line-height: 1.25;
+    }
+    .math-frac .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 0.35rem 0.15rem 0.35rem;
+      text-align: center;
+    }
+    .math-frac .den {
+      padding: 0.15rem 0.35rem 0 0.35rem;
+      text-align: center;
+    }
+
+    /* Animation douce des onglets et corrigés */
+    .fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Carte mentale interactive : effet focus */
+    .mm-node {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .mm-node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(30, 58, 138, 0.18);
+    }
+    .mm-dimmed {
+      opacity: 0.38;
+      filter: grayscale(25%);
+    }
+    .mm-active {
+      opacity: 1 !important;
+      filter: none !important;
+      box-shadow: 0 0 0 3px #4f46e5, 0 12px 28px -6px rgba(79, 70, 229, 0.28);
+    }
+
+    /* Impression paysage dédiée à la carte mentale */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #mindmap-canvas {
+        min-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- EN-TÊTE ET NAVIGATION PRINCIPALE (3 ONGLETS)                          -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-navy-900 via-navy-800 to-indigo-900 text-white shadow-lg no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Ligne supérieure : Titre et mode sombre -->
+      <div class="flex items-center justify-between py-3 border-b border-white/10">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0">
+            <!-- Icône Finance -->
+            <svg class="w-5 h-5 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-indigo-300 truncate">
+              DCG UE 6 · Finance d'entreprise — M. Baillieul
+            </p>
+            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white truncate">
+              Chapitre 8 : La gestion du BFRE
+            </h1>
+          </div>
+        </div>
+
+        <button id="theme-toggle" type="button" aria-label="Changer le thème clair/sombre"
+          class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition text-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <!-- Lune (mode clair) -->
+          <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+          <!-- Soleil (mode sombre) -->
+          <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Barre des 3 onglets -->
+      <nav class="flex items-center gap-1 sm:gap-2 py-2 overflow-x-auto" role="tablist" aria-label="Navigation du chapitre">
+        <button id="tab-btn-cours" role="tab" aria-selected="true" onclick="switchTab('cours')"
+          class="tab-btn flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-navy-900 shadow-sm">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+          <span>1. Le Cours</span>
+        </button>
+
+        <button id="tab-btn-mindmap" role="tab" aria-selected="false" onclick="switchTab('mindmap')"
+          class="tab-btn flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-indigo-100 hover:bg-white/10">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+          <span>2. Carte Mentale</span>
+        </button>
+
+        <button id="tab-btn-quiz" role="tab" aria-selected="false" onclick="switchTab('quiz')"
+          class="tab-btn flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-indigo-100 hover:bg-white/10">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>3. S'entraîner &amp; Vérifier</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENU PRINCIPAL                                                     -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ******************************************************************* -->
+    <!-- ONGLET 1 : LE COURS COMPLET                                         -->
+    <!-- ******************************************************************* -->
+    <section id="panel-cours" class="fade-in">
+
+      <!-- Bandeau d'introduction & Programme officiel -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-8 mb-6">
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">
+            Partie 2 : Concevoir la politique d'investissement
+          </span>
+          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            DCG – UE 6
+          </span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-navy-900 dark:text-white mb-5">
+          Chapitre 8 : La gestion du Besoin en Fonds de Roulement d'Exploitation (BFRE)
+        </h2>
+
+        <!-- Compétences & Savoirs associés -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-2 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-600"></span> Compétences attendues
+            </h3>
+            <ul class="space-y-1.5 text-sm text-slate-700 dark:text-slate-300 list-disc list-inside">
+              <li>Déterminer le besoin en fonds de roulement d'exploitation normatif.</li>
+              <li>Analyser le BFR (postes de stocks, créances clients et fiscales, dettes fournisseurs, dettes sociales et fiscales hors IS).</li>
+              <li>Proposer des recommandations de gestion du BFR dans une situation donnée ou prévisionnelle simple, avec comparaison éventuelle au secteur.</li>
+            </ul>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-navy-700 dark:text-indigo-300 mb-2 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-navy-700 dark:bg-indigo-400"></span> Savoirs associés
+            </h3>
+            <ul class="space-y-1.5 text-sm text-slate-700 dark:text-slate-300 list-disc list-inside">
+              <li>L'approche normative du besoin en fonds de roulement d'exploitation.</li>
+              <li>Le niveau moyen du BFRE décomposé en coefficient de structure (CS) et temps d'écoulement (TE / DE).</li>
+              <li>Les leviers d'action sur les postes clients, fournisseurs et stocks.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layout 2 colonnes : Sommaire latéral fixe (desktop) + Contenu du cours -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Sommaire rapide (Desktop sticky / Mobile accordéon compact) -->
+        <aside class="lg:col-span-3 lg:sticky lg:top-32 space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+              Plan du chapitre
+            </h3>
+            <nav class="space-y-1 text-sm">
+              <a href="#contexte" class="block px-3 py-2 rounded-lg font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition">
+                Contexte : Primalia SA
+              </a>
+              <a href="#partie-1" class="block px-3 py-2 rounded-lg font-semibold text-navy-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                I. Principes généraux
+              </a>
+              <div class="pl-3 space-y-0.5 text-xs text-slate-600 dark:text-slate-400 border-l-2 border-slate-200 dark:border-slate-700 ml-3">
+                <a href="#sec-1a" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">A. Volatilité du BFRE</a>
+                <a href="#sec-1b" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">B. Notion de BFRE normatif</a>
+                <a href="#sec-1c" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">C. Intérêt du calcul normatif</a>
+                <a href="#sec-1d" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">D. Structurel et conjoncturel</a>
+              </div>
+              <a href="#partie-2" class="block px-3 py-2 rounded-lg font-semibold text-navy-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                II. Calcul du BFRE normatif
+              </a>
+              <div class="pl-3 space-y-0.5 text-xs text-slate-600 dark:text-slate-400 border-l-2 border-slate-200 dark:border-slate-700 ml-3">
+                <a href="#sec-2a" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">A. Le calcul direct</a>
+                <a href="#sec-2b" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">B. Méthode des experts-comptables</a>
+                <a href="#sec-2b1" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">1. Temps d'écoulement (TE)</a>
+                <a href="#sec-2b2" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">2. Coefficient de structure (CS)</a>
+                <a href="#sec-2b3" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">3. Tableau &amp; Fiche des postes</a>
+              </div>
+              <a href="#partie-3" class="block px-3 py-2 rounded-lg font-semibold text-navy-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                III. La gestion du BFRE
+              </a>
+              <div class="pl-3 space-y-0.5 text-xs text-slate-600 dark:text-slate-400 border-l-2 border-slate-200 dark:border-slate-700 ml-3">
+                <a href="#sec-3a" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">A. Variation d'activité &amp; Effet de ciseaux</a>
+                <a href="#sec-3b" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-300">B. Optimisation (TE et CS)</a>
+              </div>
+            </nav>
+          </div>
+        </aside>
+
+        <!-- Corps du cours -->
+        <div class="lg:col-span-9 space-y-8">
+
+          <!-- CONTEXTE PROFESSIONNEL : PRIMALIA SA -->
+          <article id="contexte" class="scroll-mt-32 bg-gradient-to-br from-navy-900 to-indigo-900 text-white rounded-2xl shadow-md p-5 sm:p-7">
+            <div class="flex items-center gap-2 text-indigo-300 text-xs font-bold uppercase tracking-wider mb-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
+              </svg>
+              Contexte professionnel fil rouge
+            </div>
+            <h3 class="text-xl font-bold mb-3">La société Primalia SA</h3>
+            <p class="text-sm sm:text-base text-indigo-100 leading-relaxed mb-5">
+              La société <strong>Primalia SA</strong> achète et commercialise des articles de puériculture. Face à la baisse du nombre de naissances constatée ces dernières années, la direction envisage de développer son activité à l'étranger. Ce déploiement devrait modifier les conditions de règlement et de stockage : le PDG s'interroge donc sur l'impact de ce développement futur sur le <strong>BFRE</strong>.
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="block text-indigo-300 text-[11px] uppercase">Raison sociale</span>
+                <span class="font-semibold">Primalia SA</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="block text-indigo-300 text-[11px] uppercase">Capital social</span>
+                <span class="font-semibold">500 k€</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="block text-indigo-300 text-[11px] uppercase">Siège social</span>
+                <span class="font-semibold">Lyon (69), France</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="block text-indigo-300 text-[11px] uppercase">Activité (NAF 4645Z)</span>
+                <span class="font-semibold">Articles de puériculture</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="block text-indigo-300 text-[11px] uppercase">Effectif</span>
+                <span class="font-semibold">35 salariés</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="block text-indigo-300 text-[11px] uppercase">Chiffre d'affaires N</span>
+                <span class="font-semibold">11 500 k€</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- ============================================================= -->
+          <!-- PARTIE I : PRINCIPES GÉNÉRAUX                                 -->
+          <!-- ============================================================= -->
+          <article id="partie-1" class="scroll-mt-32 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-8 space-y-7">
+            <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Partie I</span>
+              <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">Principes généraux</h2>
+            </div>
+
+            <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border-l-4 border-amber-500 p-4 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p class="font-semibold text-amber-900 dark:text-amber-300 mb-1">Pourquoi le BFRE est-il vital ?</p>
+              La maîtrise du besoin en fonds de roulement d'exploitation (BFRE) est un enjeu crucial souvent négligé par les dirigeants : c'est la <strong>première cause de cessation de paiement dans les TPE et PME</strong>. Or, le BFRE constaté à la clôture de l'exercice ne reflète pas nécessairement le BFRE moyen de l'année. Pour prévenir des tensions de trésorerie structurelles et garantir l'équilibre financier, l'entreprise doit évaluer son <strong>BFRE moyen</strong> afin de le financer par des ressources stables.
+            </div>
+
+            <!-- I.A -->
+            <div id="sec-1a" class="scroll-mt-32 space-y-4">
+              <h3 class="text-lg font-bold text-navy-800 dark:text-indigo-300 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">A</span>
+                Volatilité du BFRE
+              </h3>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                Le <strong>BFRE</strong> représente le besoin de financement généré par le <strong>cycle d'exploitation</strong>. Il correspond à la somme des stocks et des décalages de paiement (créances clients moins dettes fournisseurs, fiscales et sociales) apparus au cours de ce cycle.
+              </p>
+
+              <!-- Schéma SVG : Cycle d'exploitation -->
+              <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+                <svg viewBox="0 0 760 115" class="w-full min-w-[540px] h-auto" aria-label="Schéma du cycle d'exploitation">
+                  <defs>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+                    </marker>
+                  </defs>
+                  <!-- Boîtes -->
+                  <rect x="10" y="30" width="110" height="54" rx="12" fill="#1e3a8a" />
+                  <text x="65" y="61" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Achats</text>
+
+                  <line x1="120" y1="57" x2="152" y2="57" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#arrow)" />
+
+                  <rect x="158" y="16" width="155" height="82" rx="12" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5" />
+                  <text x="235" y="42" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="700">Stocks</text>
+                  <text x="235" y="59" text-anchor="middle" fill="#334155" font-size="10.5">de marchandises,</text>
+                  <text x="235" y="73" text-anchor="middle" fill="#334155" font-size="10.5">matières premières</text>
+                  <text x="235" y="87" text-anchor="middle" fill="#334155" font-size="10.5">et approvisionnements</text>
+
+                  <line x1="313" y1="57" x2="345" y2="57" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#arrow)" />
+
+                  <rect x="351" y="30" width="115" height="54" rx="12" fill="#1e3a8a" />
+                  <text x="408" y="61" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Production</text>
+
+                  <line x1="466" y1="57" x2="498" y2="57" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#arrow)" />
+
+                  <rect x="504" y="22" width="120" height="70" rx="12" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5" />
+                  <text x="564" y="47" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="700">Stocks</text>
+                  <text x="564" y="64" text-anchor="middle" fill="#334155" font-size="10.5">de produits finis</text>
+                  <text x="564" y="78" text-anchor="middle" fill="#334155" font-size="10.5">et d'en-cours</text>
+
+                  <line x1="624" y1="57" x2="656" y2="57" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#arrow)" />
+
+                  <rect x="662" y="30" width="88" height="54" rx="12" fill="#4f46e5" />
+                  <text x="706" y="61" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Ventes</text>
+                </svg>
+              </div>
+
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                Le BFRE évolue en permanence car il dépend de nombreux paramètres : la <strong>durée du processus de production</strong>, les <strong>délais de paiement</strong> accordés aux clients et obtenus des fournisseurs, ainsi que le <strong>niveau d'activité</strong>. Même à délais et processus constants, le BFRE fluctue fortement dans les entreprises en croissance (ou décroissance) et dans les activités saisonnières ou cycliques.
+              </p>
+
+              <!-- Graphique SVG : Volatilité du BFRE sur 12 mois -->
+              <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+                  Illustration : Fluctuations conjoncturelles autour du BFRE moyen (structurel)
+                </p>
+                <svg viewBox="0 0 640 220" class="w-full max-w-2xl mx-auto h-auto" aria-label="Graphique de volatilité du BFRE">
+                  <!-- Axes -->
+                  <line x1="45" y1="190" x2="510" y2="190" stroke="#64748b" stroke-width="2" />
+                  <polygon points="510,185 520,190 510,195" fill="#64748b" />
+                  <line x1="45" y1="190" x2="45" y2="20" stroke="#64748b" stroke-width="2" />
+                  <polygon points="40,22 45,12 50,22" fill="#64748b" />
+                  <text x="58" y="28" fill="#475569" font-size="13" font-weight="700">BFRE</text>
+                  <text x="528" y="194" fill="#475569" font-size="13" font-weight="700">Temps</text>
+                  <text x="42" y="208" fill="#64748b" font-size="12">0</text>
+                  <line x1="460" y1="185" x2="460" y2="195" stroke="#64748b" stroke-width="2" />
+                  <text x="438" y="208" fill="#64748b" font-size="12">12 mois</text>
+
+                  <!-- Zone conjoncturelle haute et basse -->
+                  <path d="M 55 165 Q 130 15, 205 110 T 355 110 T 460 120" fill="none" stroke="#4f46e5" stroke-width="3" />
+
+                  <!-- Ligne moyenne (BFRE structurel) -->
+                  <line x1="45" y1="110" x2="475" y2="110" stroke="#0f172a" stroke-width="2" stroke-dasharray="7,6" />
+
+                  <!-- Badge BFRE moyen -->
+                  <rect x="485" y="84" width="148" height="52" rx="10" fill="#1e3a8a" />
+                  <text x="559" y="106" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">BFRE moyen</text>
+                  <text x="559" y="123" text-anchor="middle" fill="#c7d2fe" font-size="11">= BFRE structurel</text>
+
+                  <!-- Annotations -->
+                  <text x="148" y="55" fill="#4f46e5" font-size="10.5" font-weight="600">Besoin conjoncturel</text>
+                  <text x="238" y="172" fill="#0d9488" font-size="10.5" font-weight="600">Excédent conjoncturel</text>
+                </svg>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div class="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 p-4 border border-indigo-100 dark:border-indigo-900">
+                  <h4 class="font-bold text-indigo-900 dark:text-indigo-200 mb-1">BFRE moyen (structurel)</h4>
+                  <p class="text-slate-700 dark:text-slate-300">
+                    Doit être financé par des <strong>ressources stables</strong> (Fonds de roulement net global). Cela permet d'atteindre l'équilibre financier avec une trésorerie moyenne proche de zéro.
+                  </p>
+                </div>
+                <div class="rounded-xl bg-slate-100 dark:bg-slate-800/70 p-4 border border-slate-200 dark:border-slate-700">
+                  <h4 class="font-bold text-slate-900 dark:text-slate-100 mb-1">Écarts conjoncturels</h4>
+                  <p class="text-slate-700 dark:text-slate-300">
+                    Les <strong>excédents</strong> sont placés à court terme ; les <strong>besoins ponctuels</strong> sont financés par l'escompte, l'affacturage, la cession Dailly ou les concours bancaires courants (découverts).
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- I.B -->
+            <div id="sec-1b" class="scroll-mt-32 space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-lg font-bold text-navy-800 dark:text-indigo-300 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">B</span>
+                Notion de BFRE normatif
+              </h3>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                Le <strong>BFRE normatif</strong> correspond au BFRE moyen exprimé en <strong>jours de chiffre d'affaires hors taxes (CAHT)</strong>.
+              </p>
+
+              <div class="rounded-xl bg-navy-900 text-white p-4 sm:p-5 text-center font-semibold text-sm sm:text-base shadow-sm">
+                BFRE normatif <span class="text-indigo-300">=</span> Stocks moyens <span class="text-xs font-normal text-indigo-200">(j de CAHT)</span>
+                <span class="text-indigo-300 mx-1">+</span> Créances d'exploitation moyennes <span class="text-xs font-normal text-indigo-200">(j de CAHT)</span>
+                <span class="text-indigo-300 mx-1">−</span> Dettes d'exploitation moyennes <span class="text-xs font-normal text-indigo-200">(j de CAHT)</span>
+              </div>
+
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                La méthode normative repose sur l'hypothèse que le montant moyen de chaque poste varie <strong>proportionnellement au CAHT</strong> (en forte activité, le BFRE augmente ; en faible activité, il diminue).
+              </p>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 italic bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <strong>Nuance :</strong> Cette hypothèse n'est pas toujours parfaitement réaliste et tend parfois à majorer le BFRE moyen. On peut affiner l'analyse en distinguant une <strong>partie fixe</strong> (incompressible) et une <strong>partie variable</strong>, proportionnelle à l'activité.
+              </p>
+            </div>
+
+            <!-- I.C -->
+            <div id="sec-1c" class="scroll-mt-32 space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-lg font-bold text-navy-800 dark:text-indigo-300 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">C</span>
+                Intérêt du calcul du BFRE normatif
+              </h3>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-700 dark:text-slate-300">
+                <li class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                  <span class="text-indigo-600 font-bold">✓</span>
+                  <span>Suivre l'évolution du BFRE dans le temps lorsque l'activité varie (entreprises en croissance).</span>
+                </li>
+                <li class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                  <span class="text-indigo-600 font-bold">✓</span>
+                  <span>Comparer le BFRE de l'entreprise à celui d'un concurrent de taille différente.</span>
+                </li>
+                <li class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                  <span class="text-indigo-600 font-bold">✓</span>
+                  <span>Positionner l'entreprise par rapport à la moyenne de son secteur d'activité.</span>
+                </li>
+                <li class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                  <span class="text-indigo-600 font-bold">✓</span>
+                  <span>Réaliser des prévisions de BFRE à partir du CAHT prévisionnel (à conditions d'exploitation stables).</span>
+                </li>
+              </ul>
+
+              <div class="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-4 text-center text-sm sm:text-base font-semibold text-navy-900 dark:text-indigo-100">
+                BFRE moyen prévisionnel (en €) =
+                <span class="math-frac">
+                  <span class="num">BFRE normatif (en jours de CAHT) × CAHT prévisionnel</span>
+                  <span class="den">360</span>
+                </span>
+              </div>
+
+              <!-- Application 1 Primalia SA (Corrigé masqué) -->
+              <div class="rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                    Application 1 · Primalia SA
+                  </span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 font-medium">Prévision</span>
+                </div>
+                <p class="text-sm text-slate-700 dark:text-slate-300 mb-4">
+                  L'analyse du bilan montre que le BFRE de Primalia SA est estimé à <strong>30 jours de CAHT</strong>. L'entreprise a réalisé un CAHT de <strong>11 500 k€</strong> en N et prévoit un CAHT de <strong>12 000 k€</strong> en N+1. <strong>Quel sera le BFRE prévisionnel en N+1 ?</strong>
+                </p>
+                <button type="button" onclick="toggleCorrection('corr-app-1', this)"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
+                  <span>Afficher la correction</span>
+                </button>
+                <div id="corr-app-1" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-950 dark:text-emerald-100 fade-in">
+                  <p class="font-bold mb-1">Correction :</p>
+                  <p>
+                    Avec la méthode normative, le BFRE prévisionnel en N+1 s'élève à :
+                    <br />
+                    <span class="inline-block mt-1 font-mono font-bold text-emerald-800 dark:text-emerald-300">
+                      BFRE (N+1) = 12 000 × (30 / 360) = 1 000 k€
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- I.D -->
+            <div id="sec-1d" class="scroll-mt-32 space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-lg font-bold text-navy-800 dark:text-indigo-300 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">D</span>
+                Le BFRE structurel et le BFRE conjoncturel
+              </h3>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                L'approche normative modélise le <strong>BFRE structurel</strong> par une fonction linéaire de type <strong>y = a · x</strong>, où le coefficient <em>a</em> est exprimé en jours de CAHT (ex : 36/360 du CAHT). Toutefois, les délais de stockage et de règlement évoluent d'une période à l'autre : les périodes de suractivité ou de sous-activité font apparaître un <strong>BFRE conjoncturel</strong> autour de cette droite.
+              </p>
+
+              <!-- Graphique SVG : BFRE structurel vs conjoncturel -->
+              <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700">
+                <svg viewBox="0 0 600 225" class="w-full max-w-xl mx-auto h-auto" aria-label="Droite du BFRE structurel et écarts conjoncturels">
+                  <!-- Axes -->
+                  <line x1="45" y1="195" x2="540" y2="195" stroke="#64748b" stroke-width="2" />
+                  <polygon points="540,190 550,195 540,200" fill="#64748b" />
+                  <line x1="45" y1="195" x2="45" y2="20" stroke="#64748b" stroke-width="2" />
+                  <polygon points="40,22 45,12 50,22" fill="#64748b" />
+                  <text x="58" y="28" fill="#475569" font-size="13" font-weight="700">BFRE</text>
+                  <text x="455" y="216" fill="#475569" font-size="13" font-weight="700">Chiffre d'affaires</text>
+
+                  <!-- Courbe conjoncturelle ombrée -->
+                  <path d="M 90 176 Q 160 110, 200 135 T 280 100 T 410 56" fill="#e0e7ff" fill-opacity="0.7" stroke="#4f46e5" stroke-width="2" />
+
+                  <!-- Droite BFRE structurel -->
+                  <line x1="45" y1="195" x2="500" y2="22" stroke="#1e3a8a" stroke-width="2.5" />
+
+                  <!-- Labels -->
+                  <text x="180" y="50" fill="#1e3a8a" font-size="12.5" font-weight="700">BFRE structurel</text>
+                  <text x="368" y="45" fill="#1e3a8a" font-size="12" font-weight="700" transform="rotate(-21, 368, 45)">BFRE = (36/360) CA HT</text>
+
+                  <rect x="370" y="132" width="145" height="30" rx="8" fill="#eef2ff" stroke="#6366f1" />
+                  <text x="442" y="151" text-anchor="middle" fill="#312e81" font-size="11.5" font-weight="700">BFRE conjoncturel</text>
+                  <line x1="370" y1="145" x2="230" y2="128" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="4,3" />
+                  <line x1="415" y1="132" x2="345" y2="85" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="4,3" />
+                </svg>
+              </div>
+
+              <!-- Application 2 Primalia SA (Corrigé masqué) -->
+              <div class="rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                    Application 2 · Primalia SA
+                  </span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 font-medium">Suivi trimestriel</span>
+                </div>
+                <p class="text-sm text-slate-700 dark:text-slate-300 mb-3">
+                  Une étude statistique trimestrielle du CAHT et du BFRE constatés à la fin de chaque trimestre fournit les données suivantes. <strong>Calculez le BFRE trimestriel en jours de CAHT</strong> (sur base 360 jours).
+                </p>
+                <div class="overflow-x-auto mb-4">
+                  <table class="w-full text-xs sm:text-sm border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                        <th class="p-2.5 text-left border border-slate-200 dark:border-slate-700">Indicateurs</th>
+                        <th class="p-2.5 text-right border border-slate-200 dark:border-slate-700">1<sup>er</sup> trimestre</th>
+                        <th class="p-2.5 text-right border border-slate-200 dark:border-slate-700">2<sup>e</sup> trimestre</th>
+                        <th class="p-2.5 text-right border border-slate-200 dark:border-slate-700">3<sup>e</sup> trimestre</th>
+                        <th class="p-2.5 text-right border border-slate-200 dark:border-slate-700">4<sup>e</sup> trimestre</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="p-2.5 font-medium border border-slate-200 dark:border-slate-700">BFRE constaté</td>
+                        <td class="p-2.5 text-right border border-slate-200 dark:border-slate-700">85 000 €</td>
+                        <td class="p-2.5 text-right border border-slate-200 dark:border-slate-700">230 000 €</td>
+                        <td class="p-2.5 text-right border border-slate-200 dark:border-slate-700">345 000 €</td>
+                        <td class="p-2.5 text-right border border-slate-200 dark:border-slate-700">490 000 €</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2.5 font-medium border border-slate-200 dark:border-slate-700">Chiffre d'affaires HT</td>
+                        <td class="p-2.5 text-right border border-slate-200 dark:border-slate-700">1 000 000 €</td>
+                        <td class="p-2.5 text-right border border-slate-200 dark:border-slate-700">2 000 000 €</td>
+                        <td class="p-2.5 text-right border border-slate-200 dark:border-slate-700">3 500 000 €</td>
+                        <td class="p-2.5 text-right border border-slate-200 dark:border-slate-700">5 000 000 €</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <button type="button" onclick="toggleCorrection('corr-app-2', this)"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
+                  <span>Afficher la correction</span>
+                </button>
+                <div id="corr-app-2" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-950 dark:text-emerald-100 fade-in space-y-2">
+                  <p class="font-bold">Correction (Formule : Durée du BFRE = 360 × BFRE / CA HT) :</p>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-xs sm:text-sm">
+                    <div class="bg-white dark:bg-slate-900 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                      <span class="block text-slate-500 text-[11px]">T1</span>
+                      <strong class="text-emerald-700 dark:text-emerald-300">30,6 jours</strong>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                      <span class="block text-slate-500 text-[11px]">T2</span>
+                      <strong class="text-emerald-700 dark:text-emerald-300">41,4 jours</strong>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                      <span class="block text-slate-500 text-[11px]">T3</span>
+                      <strong class="text-emerald-700 dark:text-emerald-300">35,5 jours</strong>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                      <span class="block text-slate-500 text-[11px]">T4</span>
+                      <strong class="text-emerald-700 dark:text-emerald-300">35,3 jours</strong>
+                    </div>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 pt-1">
+                    <em>Remarque :</em> On observe une saisonnalité marquée (pic au 2<sup>e</sup> trimestre à 41,4 jours). Sur la base d'un BFRE normatif retenu à 30 jours et d'un CAHT prévisionnel de 12 000 k€ en N+1, le BFRE moyen prévisionnel ressort à <strong>1 000 k€</strong>.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ============================================================= -->
+          <!-- PARTIE II : CALCUL DU BFRE NORMATIF                           -->
+          <!-- ============================================================= -->
+          <article id="partie-2" class="scroll-mt-32 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-8 space-y-7">
+            <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Partie II</span>
+              <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">Calcul du BFRE normatif</h2>
+            </div>
+
+            <!-- II.A -->
+            <div id="sec-2a" class="scroll-mt-32 space-y-3">
+              <h3 class="text-lg font-bold text-navy-800 dark:text-indigo-300 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">A</span>
+                Le calcul direct
+              </h3>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                Le montant moyen de chaque poste <strong>P</strong> est directement converti en nombre de jours de chiffre d'affaires hors taxes :
+              </p>
+              <div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-4 text-center font-semibold text-navy-900 dark:text-indigo-200">
+                <span class="math-frac">
+                  <span class="num">P × 360</span>
+                  <span class="den">CAHT</span>
+                </span>
+                = <em>x</em> jours de CAHT
+              </div>
+              <p class="text-sm text-slate-600 dark:text-slate-400">
+                <strong>Exemple :</strong> Le BFR normatif d'une agence de voyage s'élève à environ 47 jours de CAHT.<br />
+                <strong>Limite :</strong> Ce calcul direct n'explique pas l'origine ni les causes précises du BFRE. C'est pourquoi la pratique privilégie la méthode indirecte, beaucoup plus analytique.
+              </p>
+            </div>
+
+            <!-- II.B -->
+            <div id="sec-2b" class="scroll-mt-32 space-y-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-lg font-bold text-navy-800 dark:text-indigo-300 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">B</span>
+                Le calcul indirect (méthode des experts-comptables)
+              </h3>
+              <div class="rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-4 text-sm text-slate-700 dark:text-slate-300">
+                <strong class="text-navy-900 dark:text-indigo-200">Principe fondamental :</strong> Un délai de paiement de durée identique auprès des fournisseurs et des clients n'a <strong>pas</strong> les mêmes conséquences sur la trésorerie.
+                <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                  <div class="bg-white dark:bg-slate-900 p-3 rounded-lg border border-indigo-100 dark:border-indigo-900">
+                    <span class="font-bold text-navy-800 dark:text-indigo-300">Exemple Primalia SA (extrait) :</span><br />
+                    Ventes HT = 120 000 € · Clients = 10 000 €<br />
+                    Achats HT = 60 000 € · Fournisseurs = 5 000 €<br />
+                    (TVA 20 %)
+                  </div>
+                  <div class="bg-white dark:bg-slate-900 p-3 rounded-lg border border-indigo-100 dark:border-indigo-900">
+                    Crédit clients : (10 000 / 144 000) × 360 = <strong>25 j</strong> → Besoin de <strong>10 000 €</strong><br />
+                    Crédit fournisseurs : (5 000 / 72 000) × 360 = <strong>25 j</strong> → Ressource de <strong>5 000 €</strong>
+                  </div>
+                </div>
+                <p class="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                  Même si la durée (25 j) est identique, la <strong>pondération par rapport à 1 € de CAHT</strong> diffère. La méthode des experts-comptables combine donc <strong>durée (TE)</strong> et <strong>poids (CS)</strong>.
+                </p>
+              </div>
+
+              <!-- Formule décomposée -->
+              <div class="rounded-2xl bg-navy-900 text-white p-5 overflow-x-auto">
+                <div class="flex flex-wrap items-center justify-center gap-3 text-center text-sm sm:text-base font-semibold min-w-[320px]">
+                  <div class="bg-white/10 rounded-xl px-4 py-2.5 border border-white/15">
+                    <span class="math-frac">
+                      <span class="num">P × 360</span>
+                      <span class="den">CAHT</span>
+                    </span>
+                    <span class="block text-[11px] text-indigo-300 font-normal mt-1">Poste en jours de CAHT</span>
+                  </div>
+                  <span class="text-xl text-indigo-300">=</span>
+                  <div class="bg-indigo-600/40 rounded-xl px-4 py-2.5 border border-indigo-400/50">
+                    <span class="math-frac">
+                      <span class="num">P × 360</span>
+                      <span class="den">Flux annuel du poste</span>
+                    </span>
+                    <span class="block text-[11px] text-indigo-200 font-bold mt-1">Temps d'écoulement (TE)</span>
+                  </div>
+                  <span class="text-xl text-indigo-300">×</span>
+                  <div class="bg-blue-600/40 rounded-xl px-4 py-2.5 border border-blue-400/50">
+                    <span class="math-frac">
+                      <span class="num">Flux annuel du poste</span>
+                      <span class="den">CAHT</span>
+                    </span>
+                    <span class="block text-[11px] text-blue-200 font-bold mt-1">Coefficient de structure (CS)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- II.B.1 : Temps d'écoulement -->
+              <div id="sec-2b1" class="scroll-mt-32 space-y-4 pt-2">
+                <h4 class="text-base sm:text-lg font-bold text-indigo-700 dark:text-indigo-300">
+                  1. Le temps d'écoulement (TE ou délai d'écoulement DE)
+                </h4>
+                <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                  Exprimé en <strong>jours</strong>, il mesure la durée moyenne de stockage (pour les stocks) ou le délai moyen de règlement (pour les créances clients, dettes fournisseurs, TVA, salaires, charges sociales).
+                </p>
+
+                <!-- Tableau règles de calcul TE -->
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs sm:text-sm border-collapse rounded-xl overflow-hidden">
+                    <thead>
+                      <tr class="bg-navy-800 text-white">
+                        <th class="p-3 text-left">Condition de règlement</th>
+                        <th class="p-3 text-left">Méthode de calcul du TE</th>
+                        <th class="p-3 text-right">Résultat</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700 bg-slate-50 dark:bg-slate-800/40">
+                      <tr>
+                        <td class="p-3 font-medium">30 jours nets</td>
+                        <td class="p-3">Délai direct</td>
+                        <td class="p-3 text-right font-bold text-indigo-700 dark:text-indigo-300">30 jours</td>
+                      </tr>
+                      <tr>
+                        <td class="p-3 font-medium">30 jours fin de mois</td>
+                        <td class="p-3">Min = 30 j (fin de mois) ; Max = 60 j (début de mois) → (30 + 60) / 2</td>
+                        <td class="p-3 text-right font-bold text-indigo-700 dark:text-indigo-300">45 jours</td>
+                      </tr>
+                      <tr>
+                        <td class="p-3 font-medium">30 jours fin de mois, le 5</td>
+                        <td class="p-3">45 jours + 5 jours supplémentaires</td>
+                        <td class="p-3 text-right font-bold text-indigo-700 dark:text-indigo-300">50 jours</td>
+                      </tr>
+                      <tr>
+                        <td class="p-3 font-medium">TVA au réel normal (ex : payée le 20)</td>
+                        <td class="p-3">Moyenne sur le mois (15 j) + jour de paiement (20 j) = (20 + 50) / 2</td>
+                        <td class="p-3 text-right font-bold text-indigo-700 dark:text-indigo-300">35 jours</td>
+                      </tr>
+                      <tr>
+                        <td class="p-3 font-medium">Stock à partir du bilan</td>
+                        <td class="p-3">Ex : Stock moyen 15 000 €, Achats 50 000 € → (15 000 / 50 000) × 360</td>
+                        <td class="p-3 text-right font-bold text-indigo-700 dark:text-indigo-300">108 jours</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- II.B.2 : Coefficient de structure -->
+              <div id="sec-2b2" class="scroll-mt-32 space-y-4 pt-3">
+                <h4 class="text-base sm:text-lg font-bold text-indigo-700 dark:text-indigo-300">
+                  2. Le coefficient de structure (CS)
+                </h4>
+                <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                  Le <strong>CS</strong> mesure le poids de chaque poste pour <strong>1 € de CAHT</strong> (exprimé sous forme décimale ou de fraction).
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-4 border border-slate-200 dark:border-slate-700">
+                    <p class="font-bold text-navy-900 dark:text-white mb-2">Exemple chiffré (Primalia SA)</p>
+                    <table class="w-full text-xs border-collapse">
+                      <thead>
+                        <tr class="border-b border-slate-300 dark:border-slate-600 text-slate-500">
+                          <th class="py-1.5 text-left">Composante</th>
+                          <th class="py-1.5 text-right">HT</th>
+                          <th class="py-1.5 text-right">TVA 20%</th>
+                          <th class="py-1.5 text-right">TTC (CS)</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                        <tr>
+                          <td class="py-2 font-semibold">Ventes (120 k€)</td>
+                          <td class="py-2 text-right">1,00</td>
+                          <td class="py-2 text-right text-indigo-600 dark:text-indigo-300">0,20 <span class="text-[10px]">(TVA coll.)</span></td>
+                          <td class="py-2 text-right font-bold">1,20 <span class="text-[10px]">(Clients)</span></td>
+                        </tr>
+                        <tr>
+                          <td class="py-2 font-semibold">Matières (60 k€)</td>
+                          <td class="py-2 text-right">0,50</td>
+                          <td class="py-2 text-right text-indigo-600 dark:text-indigo-300">0,10 <span class="text-[10px]">(TVA déd.)</span></td>
+                          <td class="py-2 text-right font-bold">0,60 <span class="text-[10px]">(Fourn.)</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 p-4 border border-amber-200 dark:border-amber-800">
+                    <p class="font-bold text-amber-900 dark:text-amber-300 mb-1">Points de vigilance (Examen DCG)</p>
+                    <ul class="text-xs sm:text-sm space-y-1.5 text-slate-700 dark:text-slate-300 list-disc list-inside">
+                      <li>Si 100 % des ventes sont soumises à TVA à 20 %, <strong>CS Clients = 1,20</strong>.</li>
+                      <li>Les ventes à l'<strong>exportation (hors UE / UE B2B)</strong> sont exonérées de TVA française : facturation HT, donc <strong>CS = 1,00</strong> pour ces clients.</li>
+                      <li>Un CS Fournisseurs élevé reflète un poids important des achats TTC dans le CA.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- II.B.3 : Présentation des calculs & Fiche complète des postes -->
+              <div id="sec-2b3" class="scroll-mt-32 space-y-4 pt-3">
+                <h4 class="text-base sm:text-lg font-bold text-indigo-700 dark:text-indigo-300">
+                  3. Tableau de synthèse et référentiel complet des postes
+                </h4>
+                <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300">
+                  Pour chaque poste, on multiplie le temps d'écoulement par le coefficient de structure : <strong>Poste (en jours de CAHT) = TE × CS</strong>. Les postes d'<strong>actif cyclique</strong> s'inscrivent en <em>Besoins (Emplois)</em>, et les postes de <strong>passif exigible</strong> en <em>Ressources (Dégagements)</em>.
+                </p>
+
+                <!-- Exemple tableau Primalia -->
+                <div class="bg-slate-50 dark:bg-slate-800/40 rounded-xl p-4 border border-slate-200 dark:border-slate-700 overflow-x-auto">
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Exemple : Extrait du tableau normatif (Primalia SA)</p>
+                  <table class="w-full text-xs sm:text-sm border-collapse min-w-[460px]">
+                    <thead>
+                      <tr class="bg-navy-900 text-white">
+                        <th class="p-2.5 text-left rounded-tl-lg">Postes du bilan</th>
+                        <th class="p-2.5 text-center">TE (j)</th>
+                        <th class="p-2.5 text-center">CS</th>
+                        <th class="p-2.5 text-right bg-indigo-900">Besoins (Actif)</th>
+                        <th class="p-2.5 text-right bg-emerald-900 rounded-tr-lg">Ressources (Passif)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-slate-900">
+                      <tr>
+                        <td class="p-2.5 font-medium">Créances clients</td>
+                        <td class="p-2.5 text-center">30</td>
+                        <td class="p-2.5 text-center">1,20</td>
+                        <td class="p-2.5 text-right font-bold text-indigo-700 dark:text-indigo-300">36,0 j</td>
+                        <td class="p-2.5 text-right text-slate-400">—</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2.5 font-medium">Dettes fournisseurs</td>
+                        <td class="p-2.5 text-center">30</td>
+                        <td class="p-2.5 text-center">0,60</td>
+                        <td class="p-2.5 text-right text-slate-400">—</td>
+                        <td class="p-2.5 text-right font-bold text-emerald-700 dark:text-emerald-400">18,0 j</td>
+                      </tr>
+                    </tbody>
+                    <tfoot>
+                      <tr class="bg-slate-100 dark:bg-slate-800 font-bold">
+                        <td colspan="3" class="p-2.5 text-right">BFRE normatif = Σ Besoins − Σ Ressources</td>
+                        <td colspan="2" class="p-2.5 text-center text-navy-900 dark:text-white">
+                          Si ΣB &gt; ΣR → Besoin · Si ΣR &gt; ΣB → Dégagement (Ressource)
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                <!-- Fiche complète de tous les postes (Page 12) -->
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h5 class="text-sm font-bold text-navy-900 dark:text-white">
+                      Référentiel complet des formules par poste (à connaître pour le DCG)
+                    </h5>
+                    <div class="flex gap-1 text-xs">
+                      <button type="button" onclick="filterPostes('all', this)" class="poste-filter px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium">Tous</button>
+                      <button type="button" onclick="filterPostes('besoin', this)" class="poste-filter px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">Actif (Besoins)</button>
+                      <button type="button" onclick="filterPostes('ressource', this)" class="poste-filter px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">Passif (Ressources)</button>
+                    </div>
+                  </div>
+
+                  <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                    <table class="w-full text-xs sm:text-sm border-collapse min-w-[600px]">
+                      <thead>
+                        <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                          <th class="p-3 text-left">Poste</th>
+                          <th class="p-3 text-left">Nature</th>
+                          <th class="p-3 text-left">Délai d'écoulement (TE / DE)</th>
+                          <th class="p-3 text-left">Coefficient de structure (CS)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="postes-tbody" class="divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-slate-900">
+                        <tr data-type="besoin">
+                          <td class="p-3 font-semibold">Stocks de marchandises</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">Besoin</span></td>
+                          <td class="p-3">(Stock moyen* × 360) / Coût d'achat des marchandises vendues**</td>
+                          <td class="p-3">Coût d'achat marchandises vendues / CAHT</td>
+                        </tr>
+                        <tr data-type="besoin">
+                          <td class="p-3 font-semibold">Stocks de matières premières</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">Besoin</span></td>
+                          <td class="p-3">(Stock moyen × 360) / Coût d'achat des MP consommées</td>
+                          <td class="p-3">Coût d'achat MP consommées / CAHT</td>
+                        </tr>
+                        <tr data-type="besoin">
+                          <td class="p-3 font-semibold">En-cours &amp; Produits finis</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">Besoin</span></td>
+                          <td class="p-3">(Stock moyen × 360) / Coût de production (en-cours ou PF vendus)</td>
+                          <td class="p-3">Coût de production annuel / CAHT</td>
+                        </tr>
+                        <tr data-type="besoin">
+                          <td class="p-3 font-semibold">Créances clients</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">Besoin</span></td>
+                          <td class="p-3">[(Créances + EENE) × 360] / CA TTC (ou délai contractuel)</td>
+                          <td class="p-3">CA TTC / CAHT (1,20 si TVA 20% ; 1,00 hors UE)</td>
+                        </tr>
+                        <tr data-type="besoin">
+                          <td class="p-3 font-semibold">TVA déductible</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">Besoin</span></td>
+                          <td class="p-3">15 jours (si compensée en fin de mois) ou 15 + <em>x</em> jours (à la date de paiement)</td>
+                          <td class="p-3">TVA déductible sur charges / CAHT</td>
+                        </tr>
+                        <tr data-type="ressource">
+                          <td class="p-3 font-semibold">Dettes fournisseurs</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Ressource</span></td>
+                          <td class="p-3">(Dettes fournisseurs × 360) / Achats TTC (ou délai contractuel)</td>
+                          <td class="p-3">Achats TTC (à crédit) / CAHT</td>
+                        </tr>
+                        <tr data-type="ressource">
+                          <td class="p-3 font-semibold">Salaires nets</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Ressource</span></td>
+                          <td class="p-3">30 / 2 = <strong>15 jours</strong> (si payés en fin de mois)</td>
+                          <td class="p-3">Salaires nets annuels / CAHT</td>
+                        </tr>
+                        <tr data-type="ressource">
+                          <td class="p-3 font-semibold">Charges sociales</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Ressource</span></td>
+                          <td class="p-3">30 / 2 + 10 = <strong>25 jours</strong> (si réglées le 10 du mois suivant)</td>
+                          <td class="p-3">Charges sociales annuelles (sal. + pat.) / CAHT</td>
+                        </tr>
+                        <tr data-type="ressource">
+                          <td class="p-3 font-semibold">TVA collectée / TVA à décaisser</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Ressource</span></td>
+                          <td class="p-3"><strong>15 + <em>x</em> jours</strong> (si réglée le <em>x</em><sup>e</sup> jour du mois suivant)</td>
+                          <td class="p-3">TVA collectée (ou solde à décaisser) / CAHT</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                    * Stock moyen = (Stock initial + Stock final) / 2 · ** Coût d'achat = Achats de l'exercice + Stock initial − Stock final.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- ============================================================= -->
+          <!-- PARTIE III : LA GESTION DU BFRE                               -->
+          <!-- ============================================================= -->
+          <article id="partie-3" class="scroll-mt-32 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-8 space-y-7">
+            <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Partie III</span>
+              <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">La gestion et l'optimisation du BFRE</h2>
+            </div>
+
+            <!-- III.A -->
+            <div id="sec-3a" class="scroll-mt-32 space-y-4">
+              <h3 class="text-lg font-bold text-navy-800 dark:text-indigo-300 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">A</span>
+                Suivi du BFRE en cas de variation d'activité
+              </h3>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                <strong>En période de croissance :</strong> l'augmentation du CAHT entraîne mécaniquement celle du BFRE. Si cette hausse est mal maîtrisée, le BFRE peut croître plus vite que l'EBE : le chiffre d'affaires progresse, mais l'<strong>Excédent de Trésorerie d'Exploitation (ETE = EBE − ΔBFRE)</strong> diminue. C'est le redoutable <strong>effet de ciseaux</strong>.
+              </p>
+
+              <!-- Tableau Effet de ciseaux -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs sm:text-sm border-collapse rounded-xl overflow-hidden">
+                  <thead>
+                    <tr class="bg-rose-900 text-white">
+                      <th class="p-3 text-left">Indicateur (en €)</th>
+                      <th class="p-3 text-right">Situation 1</th>
+                      <th class="p-3 text-right">Situation 2</th>
+                      <th class="p-3 text-right">Situation 3</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200 dark:divide-slate-700 bg-rose-50/40 dark:bg-rose-950/20">
+                    <tr>
+                      <td class="p-3 font-medium">CAHT (en hausse ↗)</td>
+                      <td class="p-3 text-right">21 000</td>
+                      <td class="p-3 text-right">23 500</td>
+                      <td class="p-3 text-right font-semibold">26 800</td>
+                    </tr>
+                    <tr>
+                      <td class="p-3 font-medium">EBE</td>
+                      <td class="p-3 text-right">9 700</td>
+                      <td class="p-3 text-right">9 900</td>
+                      <td class="p-3 text-right">10 000</td>
+                    </tr>
+                    <tr>
+                      <td class="p-3 font-medium text-rose-700 dark:text-rose-400">− ΔBFRE (hausse rapide)</td>
+                      <td class="p-3 text-right text-rose-700 dark:text-rose-400">4 100</td>
+                      <td class="p-3 text-right text-rose-700 dark:text-rose-400">4 800</td>
+                      <td class="p-3 text-right font-semibold text-rose-700 dark:text-rose-400">5 200</td>
+                    </tr>
+                    <tr class="bg-rose-100/70 dark:bg-rose-900/30 font-bold">
+                      <td class="p-3 text-rose-950 dark:text-rose-200">= ETE (en baisse ↘)</td>
+                      <td class="p-3 text-right">5 600</td>
+                      <td class="p-3 text-right">5 100</td>
+                      <td class="p-3 text-right text-rose-700 dark:text-rose-300">4 800</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                <strong>En période de baisse d'activité :</strong> le BFRE ne diminue pas automatiquement. Les décisions d'ajustement des stocks prennent du temps et l'entreprise a souvent tendance à accorder davantage de délais aux clients pour soutenir ses ventes, ce qui aggrave la dégradation de la trésorerie.
+              </p>
+            </div>
+
+            <!-- III.B -->
+            <div id="sec-3b" class="scroll-mt-32 space-y-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-lg font-bold text-navy-800 dark:text-indigo-300 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">B</span>
+                Optimisation du BFRE et comparaison sectorielle
+              </h3>
+
+              <!-- Tableau des moyennes sectorielles -->
+              <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">
+                  Repères : BFR normatifs moyens des principaux secteurs français (en jours de CAHT)
+                </h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs sm:text-sm">
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Conseil</span><strong class="text-rose-600 dark:text-rose-400">126 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Industries textiles</span><strong class="text-amber-600 dark:text-amber-400">75 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Industries mécaniques</span><strong class="text-navy-800 dark:text-indigo-300">51 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Agroalimentaire</span><strong class="text-navy-800 dark:text-indigo-300">50 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Agences de voyage</span><strong class="text-navy-800 dark:text-indigo-300">47 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Cartonnage</span><strong class="text-navy-800 dark:text-indigo-300">42 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Services informatiques</span><strong class="text-navy-800 dark:text-indigo-300">41 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Distribution automobile</span><strong class="text-navy-800 dark:text-indigo-300">39 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Bâtiment / Optique / Transport</span><strong class="text-navy-800 dark:text-indigo-300">14 j</strong></div>
+                  <div class="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"><span>Hôtellerie</span><strong class="text-navy-800 dark:text-indigo-300">4 j</strong></div>
+                  <div class="flex justify-between items-center bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-800"><span>Distribution alimentaire</span><strong class="text-emerald-700 dark:text-emerald-400">−7 j (Ressource)</strong></div>
+                  <div class="flex justify-between items-center bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-800"><span>Restauration</span><strong class="text-emerald-700 dark:text-emerald-400">−24 j (Ressource)</strong></div>
+                </div>
+              </div>
+
+              <!-- 2 grands leviers : TE vs CS -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-5">
+                  <h4 class="font-bold text-indigo-900 dark:text-indigo-200 mb-3 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">1</span>
+                    Agir sur les temps d'écoulement (TE)
+                  </h4>
+                  <ul class="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+                    <li>
+                      <strong class="text-navy-900 dark:text-white">Accélérer la rotation des stocks :</strong> suivi par référence pour détecter les stocks morts, achats plus fréquents, juste-à-temps, réduction du cycle de production.
+                    </li>
+                    <li>
+                      <strong class="text-navy-900 dark:text-white">Réduire le crédit clients :</strong> relances structurées, gestion rapide des litiges, prélèvements automatiques, escompte pour paiement anticipé, négociation d'<strong>acomptes</strong> (cycles longs).
+                    </li>
+                    <li>
+                      <strong class="text-navy-900 dark:text-white">Allonger le crédit fournisseurs :</strong> négocier de meilleures conditions de règlement (dans le respect des délais légaux LME).
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-5">
+                  <h4 class="font-bold text-navy-900 dark:text-white mb-3 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-navy-700 text-white text-xs flex items-center justify-center">2</span>
+                    Agir sur les coefficients de structure (CS)
+                  </h4>
+                  <p class="text-sm text-slate-700 dark:text-slate-300 mb-3">
+                    Ce levier est plus délicat, voire impossible sur certains postes (diminuer le CS Clients impliquerait de réduire les ventes). Il concerne principalement le <strong>poids des stocks</strong> :
+                  </p>
+                  <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc list-inside">
+                    <li>Utiliser des <strong>matières premières moins coûteuses</strong>.</li>
+                    <li><strong>Baisser les autres charges de production</strong> (optimisation des coûts incorporés aux stocks).</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ******************************************************************* -->
+    <!-- ONGLET 2 : CARTE MENTALE INTERACTIVE (FORMAT PAYSAGE)               -->
+    <!-- ******************************************************************* -->
+    <section id="panel-mindmap" class="hidden fade-in space-y-5">
+
+      <!-- Barre d'outils de la carte mentale -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <h2 class="text-lg font-extrabold text-navy-900 dark:text-white">
+            Carte Mentale de Synthèse (Format Paysage)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Cliquez sur un bloc pour le mettre en avant et afficher les <strong>points clés d'examen DCG</strong>.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="resetMindmapFocus()"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+            Vue globale
+          </button>
+          <button type="button" onclick="window.print()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+            </svg>
+            Imprimer en paysage
+          </button>
+        </div>
+      </div>
+
+      <!-- Encart d'astuce dynamique lorsqu'un bloc est cliqué -->
+      <div id="mm-tip-box" class="hidden rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 p-4 flex items-start justify-between gap-4 no-print fade-in">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold shrink-0 text-sm">💡</div>
+          <div>
+            <h4 id="mm-tip-title" class="text-sm font-bold text-indigo-950 dark:text-indigo-200"></h4>
+            <p id="mm-tip-text" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" onclick="resetMindmapFocus()" class="text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:underline shrink-0">
+          Fermer
+        </button>
+      </div>
+
+      <!-- Conteneur Paysage Scrollable sur mobile pour conserver la mise en page paysage exacte -->
+      <div class="overflow-x-auto pb-2">
+        <div id="mindmap-canvas" class="min-w-[1040px] bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200 dark:border-slate-800 p-6">
+
+          <!-- RANGÉE SUPÉRIEURE : I. COMPRENDRE — CENTRE — II. MESURER ET PRÉVOIR -->
+          <div class="grid grid-cols-12 gap-5 items-center mb-6">
+
+            <!-- Bloc I : COMPRENDRE -->
+            <div id="mm-node-1" onclick="focusMindmapNode(1)"
+              class="mm-node col-span-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border-2 border-indigo-200 dark:border-indigo-800 p-4">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-navy-800 text-white text-xs font-extrabold">I</span>
+                <h3 class="text-sm font-extrabold uppercase tracking-wide text-navy-900 dark:text-indigo-200">Comprendre</h3>
+              </div>
+              <ul class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc list-inside leading-relaxed">
+                <li><strong>Définition :</strong> Besoin lié aux décalages du cycle d'exploitation.</li>
+                <li><strong>Structurel :</strong> Besoin moyen à financer durablement (ressources stables).</li>
+                <li><strong>Conjoncturel :</strong> Écarts temporaires autour de la moyenne.</li>
+              </ul>
+            </div>
+
+            <!-- Nœud Central -->
+            <div id="mm-node-0" onclick="focusMindmapNode(0)"
+              class="mm-node col-span-4 rounded-2xl bg-gradient-to-br from-navy-900 via-navy-800 to-indigo-700 text-white p-5 text-center shadow-lg border-2 border-indigo-400/40">
+              <p class="text-[11px] font-bold uppercase tracking-widest text-indigo-300">DCG UE 6 · Chapitre 8</p>
+              <h3 class="text-xl font-extrabold tracking-tight mt-1">LA GESTION DU BFRE</h3>
+              <p class="text-xs text-indigo-100 mt-1">Besoin en fonds de roulement d'exploitation</p>
+            </div>
+
+            <!-- Bloc II : MESURER ET PRÉVOIR -->
+            <div id="mm-node-2" onclick="focusMindmapNode(2)"
+              class="mm-node col-span-4 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border-2 border-blue-200 dark:border-blue-800 p-4">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white text-xs font-extrabold">II</span>
+                <h3 class="text-sm font-extrabold uppercase tracking-wide text-blue-950 dark:text-blue-200">Mesurer et prévoir</h3>
+              </div>
+              <ul class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc list-inside leading-relaxed">
+                <li><strong>Méthode directe (par poste) :</strong><br />
+                  <span class="font-mono text-[11px] text-blue-900 dark:text-blue-200">(Montant moyen / CA HT annuel) × 360</span>
+                </li>
+                <li><strong>Prévision en € :</strong><br />
+                  <span class="font-mono text-[11px] text-blue-900 dark:text-blue-200">BFRE en jours × (CA HT prévisionnel / 360)</span>
+                </li>
+                <li><strong>Hypothèse :</strong> Proportionnalité au CA HT.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- RANGÉE INFÉRIEURE : III. TABLEAU DE DÉTERMINATION DU BFRE NORMATIF — IV. PILOTER -->
+          <div class="grid grid-cols-12 gap-5 items-stretch">
+
+            <!-- Bloc III : TABLEAU DE DÉTERMINATION DU BFRE NORMATIF -->
+            <div id="mm-node-3" onclick="focusMindmapNode(3)"
+              class="mm-node col-span-9 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border-2 border-slate-300 dark:border-slate-700 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-indigo-700 text-white text-xs font-extrabold">III</span>
+                  <h3 class="text-sm font-extrabold uppercase tracking-wide text-navy-900 dark:text-white">
+                    Tableau de détermination du BFRE normatif
+                  </h3>
+                </div>
+                <div class="flex flex-wrap gap-2 text-[11px] font-mono">
+                  <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-900 dark:text-indigo-200">TE (j) = (Montant moyen / Flux annuel) × 360</span>
+                  <span class="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-900 dark:text-blue-200">CS = Flux annuel / CA HT annuel</span>
+                </div>
+              </div>
+
+              <table class="w-full text-[11.5px] border-collapse bg-white dark:bg-slate-900 rounded-xl overflow-hidden">
+                <thead>
+                  <tr class="bg-navy-900 text-white">
+                    <th class="p-2 text-left">Poste</th>
+                    <th class="p-2 text-left">Flux annuel de référence</th>
+                    <th class="p-2 text-left">TE (jours)</th>
+                    <th class="p-2 text-center bg-indigo-900">Besoins</th>
+                    <th class="p-2 text-center bg-emerald-900">Ressources</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                  <tr>
+                    <td class="p-1.5 font-semibold">Stocks</td>
+                    <td class="p-1.5">Coût annuel du stock concerné</td>
+                    <td class="p-1.5">Rotation moyenne</td>
+                    <td class="p-1.5 text-center font-mono font-semibold text-indigo-700 dark:text-indigo-300">TE × CS</td>
+                    <td class="p-1.5 text-center text-slate-300">—</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-semibold">Créances clients</td>
+                    <td class="p-1.5">CA TTC</td>
+                    <td class="p-1.5">Délai clients</td>
+                    <td class="p-1.5 text-center font-mono font-semibold text-indigo-700 dark:text-indigo-300">TE × CS</td>
+                    <td class="p-1.5 text-center text-slate-300">—</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-semibold">TVA déductible*</td>
+                    <td class="p-1.5">TVA déductible</td>
+                    <td class="p-1.5">15 + j (ou 15)</td>
+                    <td class="p-1.5 text-center font-mono font-semibold text-indigo-700 dark:text-indigo-300">TE × CS</td>
+                    <td class="p-1.5 text-center text-slate-300">—</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-semibold">Dettes fournisseurs</td>
+                    <td class="p-1.5">Achats à crédit TTC</td>
+                    <td class="p-1.5">Délai fournisseurs</td>
+                    <td class="p-1.5 text-center text-slate-300">—</td>
+                    <td class="p-1.5 text-center font-mono font-semibold text-emerald-700 dark:text-emerald-400">TE × CS</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-semibold">Salaires nets</td>
+                    <td class="p-1.5">Salaires nets annuels</td>
+                    <td class="p-1.5">15 si payés en fin de mois</td>
+                    <td class="p-1.5 text-center text-slate-300">—</td>
+                    <td class="p-1.5 text-center font-mono font-semibold text-emerald-700 dark:text-emerald-400">TE × CS</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-semibold">Charges sociales</td>
+                    <td class="p-1.5">Charges sociales annuelles</td>
+                    <td class="p-1.5">25 si payées le 10 du mois suivant</td>
+                    <td class="p-1.5 text-center text-slate-300">—</td>
+                    <td class="p-1.5 text-center font-mono font-semibold text-emerald-700 dark:text-emerald-400">TE × CS</td>
+                  </tr>
+                  <tr>
+                    <td class="p-1.5 font-semibold">TVA collectée* ou TVA à décaisser*</td>
+                    <td class="p-1.5">TVA collectée ou solde de TVA</td>
+                    <td class="p-1.5">15 + j</td>
+                    <td class="p-1.5 text-center text-slate-300">—</td>
+                    <td class="p-1.5 text-center font-mono font-semibold text-emerald-700 dark:text-emerald-400">TE × CS</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-100 dark:bg-slate-800 font-bold">
+                    <td colspan="3" class="p-2 text-right">Totaux (en jours de CA HT)</td>
+                    <td class="p-2 text-center text-indigo-800 dark:text-indigo-300">Σ Besoins</td>
+                    <td class="p-2 text-center text-emerald-800 dark:text-emerald-300">Σ Ressources</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="text-slate-500 dark:text-slate-400">
+                  * TVA : calculer le solde à décaisser OU séparer TVA déductible et TVA collectée. <em>j</em> = jour de paiement le mois suivant.
+                </span>
+                <span class="font-bold text-navy-900 dark:text-indigo-200 bg-indigo-100 dark:bg-indigo-900/60 px-2.5 py-1 rounded-lg">
+                  BFRE normatif (j de CA HT) = Σ Besoins − Σ Ressources
+                </span>
+              </div>
+            </div>
+
+            <!-- Bloc IV : PILOTER -->
+            <div id="mm-node-4" onclick="focusMindmapNode(4)"
+              class="mm-node col-span-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border-2 border-emerald-200 dark:border-emerald-800 p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold">IV</span>
+                  <h3 class="text-sm font-extrabold uppercase tracking-wide text-emerald-950 dark:text-emerald-200">Piloter</h3>
+                </div>
+                <ul class="space-y-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <li class="bg-white/80 dark:bg-slate-900/70 p-2.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800">
+                    <strong class="text-emerald-900 dark:text-emerald-300 block">📦 Stocks</strong>
+                    Accélérer la rotation (juste-à-temps, chasse aux stocks morts, baisse des coûts).
+                  </li>
+                  <li class="bg-white/80 dark:bg-slate-900/70 p-2.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800">
+                    <strong class="text-emerald-900 dark:text-emerald-300 block">🧾 Clients</strong>
+                    Relancer, demander des acomptes, proposer l'escompte, sécuriser les paiements.
+                  </li>
+                  <li class="bg-white/80 dark:bg-slate-900/70 p-2.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800">
+                    <strong class="text-emerald-900 dark:text-emerald-300 block">🤝 Fournisseurs</strong>
+                    Négocier l'allongement des délais de règlement.
+                  </li>
+                </ul>
+              </div>
+              <div class="mt-3 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] font-semibold text-rose-900 dark:text-rose-200">
+                ⚠️ Comparer au secteur &amp; surveiller l'effet de ciseaux !
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ******************************************************************* -->
+    <!-- ONGLET 3 : VÉRIFIER SA COMPRÉHENSION (QCM + EXERCICE PRATIQUE)      -->
+    <!-- ******************************************************************* -->
+    <section id="panel-quiz" class="hidden fade-in space-y-6">
+
+      <!-- Sélecteur d'activité dans l'onglet 3 -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-navy-900 dark:text-white">
+            Vérifier sa compréhension du chapitre
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Testez vos connaissances théoriques avec le QCM, puis passez à la pratique avec le cas guidé.
+          </p>
+        </div>
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+          <button id="subtab-qcm" type="button" onclick="switchSubTab('qcm')"
+            class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm">
+            A. QCM Interactif (10 questions)
+          </button>
+          <button id="subtab-exo" type="button" onclick="switchSubTab('exo')"
+            class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-700 dark:text-slate-300 hover:text-indigo-600">
+            B. Exercice Pratique Guidé
+          </button>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- SOUS-SECTION A : QCM INTERACTIF                                 -->
+      <!-- =============================================================== -->
+      <div id="subpanel-qcm" class="space-y-5">
+        <!-- Barre de progression & score -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-semibold mb-2">
+            <span id="qcm-progress-text" class="text-indigo-700 dark:text-indigo-300">0 / 10 questions répondues</span>
+            <span id="qcm-score-badge" class="px-3 py-1 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200">Score : 0 / 10</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="qcm-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Conteneur des questions générées par JS -->
+        <div id="qcm-container" class="space-y-4"></div>
+
+        <!-- Bouton Recommencer -->
+        <div class="flex justify-end">
+          <button type="button" onclick="resetQCM()"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition">
+            Réinitialiser le QCM
+          </button>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- SOUS-SECTION B : EXERCICE PRATIQUE GUIDÉ                        -->
+      <!-- =============================================================== -->
+      <div id="subpanel-exo" class="hidden space-y-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-7 space-y-6">
+
+          <!-- Énoncé du cas pratique -->
+          <div class="rounded-xl bg-navy-900 text-white p-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Cas d'application guidé · Niveau DCG</span>
+            <h3 class="text-lg sm:text-xl font-bold mt-1 mb-3">Détermination du BFRE normatif et prévisionnel — Primalia SA</h3>
+            <p class="text-xs sm:text-sm text-indigo-100 mb-4 leading-relaxed">
+              À partir des données d'exploitation suivantes de l'exercice N (toutes les opérations sont réalisées en France au taux normal de TVA de <strong>20 %</strong>, base 360 jours), complétez le tableau de calcul du BFRE normatif puis estimez le BFRE prévisionnel pour N+1.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="text-indigo-300 block text-[11px] uppercase">CAHT annuel (N)</span>
+                <strong>12 000 k€</strong> <span class="text-indigo-200">(CA TTC = 14 400 k€)</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="text-indigo-300 block text-[11px] uppercase">Achats marchandises HT</span>
+                <strong>6 000 k€</strong> <span class="text-indigo-200">(variation de stock = 0)</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="text-indigo-300 block text-[11px] uppercase">Stock moyen marchandises</span>
+                <strong>750 k€</strong>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="text-indigo-300 block text-[11px] uppercase">Règlement clients</span>
+                <strong>30 jours fin de mois</strong>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="text-indigo-300 block text-[11px] uppercase">Règlement fournisseurs</span>
+                <strong>30 jours nets</strong>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <span class="text-indigo-300 block text-[11px] uppercase">TVA à décaisser</span>
+                <strong>Payée le 20 du mois suivant</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Étape 1 : Tableau à compléter -->
+          <div>
+            <h4 class="text-sm sm:text-base font-bold text-navy-900 dark:text-white mb-3">
+              Étape 1 : Complétez le tableau du BFRE normatif (arrondir à 1 décimale si besoin)
+            </h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs sm:text-sm border-collapse min-w-[650px]">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                    <th class="p-3 text-left border border-slate-200 dark:border-slate-700">Poste</th>
+                    <th class="p-3 text-center border border-slate-200 dark:border-slate-700">TE (jours)</th>
+                    <th class="p-3 text-center border border-slate-200 dark:border-slate-700">CS</th>
+                    <th class="p-3 text-center border border-slate-200 dark:border-slate-700 bg-indigo-50 dark:bg-indigo-950/40">Besoins (j CAHT)</th>
+                    <th class="p-3 text-center border border-slate-200 dark:border-slate-700 bg-emerald-50 dark:bg-emerald-950/40">Ressources (j CAHT)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                  <tr>
+                    <td class="p-2.5 font-semibold border border-slate-200 dark:border-slate-700">Stocks de marchandises</td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="45" class="exo-input w-20 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="0.5" class="exo-input w-20 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center bg-indigo-50/30 dark:bg-indigo-950/20">
+                      <input type="text" data-ans="22.5" class="exo-input w-24 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center text-slate-400">—</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-semibold border border-slate-200 dark:border-slate-700">Créances clients</td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="45" class="exo-input w-20 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="1.2" class="exo-input w-20 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center bg-indigo-50/30 dark:bg-indigo-950/20">
+                      <input type="text" data-ans="54" class="exo-input w-24 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center text-slate-400">—</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-semibold border border-slate-200 dark:border-slate-700">Dettes fournisseurs</td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="30" class="exo-input w-20 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="0.6" class="exo-input w-20 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center text-slate-400">—</td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center bg-emerald-50/30 dark:bg-emerald-950/20">
+                      <input type="text" data-ans="18" class="exo-input w-24 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-semibold border border-slate-200 dark:border-slate-700">TVA à décaisser</td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="35" class="exo-input w-20 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="0.1" class="exo-input w-20 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center text-slate-400">—</td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center bg-emerald-50/30 dark:bg-emerald-950/20">
+                      <input type="text" data-ans="3.5" class="exo-input w-24 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="?" />
+                    </td>
+                  </tr>
+                  <tr class="bg-slate-100 dark:bg-slate-800 font-bold">
+                    <td colspan="3" class="p-2.5 text-right border border-slate-200 dark:border-slate-700">Totaux (Σ Besoins / Σ Ressources)</td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="76.5" class="exo-input w-24 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="ΣB" />
+                    </td>
+                    <td class="p-2 border border-slate-200 dark:border-slate-700 text-center">
+                      <input type="text" data-ans="21.5" class="exo-input w-24 text-center px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="ΣR" />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Étape 2 : Résultat final et prévision -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+              <label class="block text-sm font-bold text-navy-900 dark:text-white mb-2">
+                Étape 2 : BFRE normatif total (en jours de CAHT)
+              </label>
+              <div class="flex items-center gap-2">
+                <input type="text" data-ans="55" class="exo-input w-32 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold text-center focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="ex: 42" />
+                <span class="text-sm text-slate-600 dark:text-slate-400">jours de CAHT</span>
+              </div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+              <label class="block text-sm font-bold text-navy-900 dark:text-white mb-2">
+                Étape 3 : BFRE prévisionnel (en k€) si CAHT (N+1) = 14 400 k€
+              </label>
+              <div class="flex items-center gap-2">
+                <input type="text" data-ans="2200" class="exo-input w-32 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold text-center focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="ex: 1800" />
+                <span class="text-sm text-slate-600 dark:text-slate-400">k€</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions et feedback -->
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" onclick="checkExo()"
+              class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
+              Vérifier mes réponses
+            </button>
+            <button type="button" onclick="toggleCorrection('corr-exo-guide', this)"
+              class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-navy-800 hover:bg-navy-900 text-white transition shadow-sm">
+              Afficher la correction
+            </button>
+            <button type="button" onclick="resetExo()"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition">
+              Effacer
+            </button>
+            <span id="exo-feedback" class="text-sm font-semibold ml-auto"></span>
+          </div>
+
+          <!-- Correction détaillée masquable -->
+          <div id="corr-exo-guide" class="hidden rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 p-5 text-sm text-emerald-950 dark:text-emerald-100 space-y-3 fade-in">
+            <h4 class="font-bold text-base text-emerald-900 dark:text-emerald-300">Correction détaillée pas-à-pas</h4>
+            <ul class="space-y-2 list-disc list-inside">
+              <li><strong>Stocks de marchandises :</strong> TE = (750 / 6 000) × 360 = <strong>45 jours</strong> ; CS = 6 000 / 12 000 = <strong>0,50</strong> → Besoin = 45 × 0,50 = <strong>22,5 jours</strong>.</li>
+              <li><strong>Créances clients :</strong> 30 jours fin de mois ⇒ TE = (30 + 60) / 2 = <strong>45 jours</strong> ; CS = 14 400 / 12 000 = <strong>1,20</strong> → Besoin = 45 × 1,20 = <strong>54,0 jours</strong>.</li>
+              <li><strong>Dettes fournisseurs :</strong> 30 jours nets ⇒ TE = <strong>30 jours</strong> ; Achats TTC = 6 000 × 1,20 = 7 200 k€ ⇒ CS = 7 200 / 12 000 = <strong>0,60</strong> → Ressource = 30 × 0,60 = <strong>18,0 jours</strong>.</li>
+              <li><strong>TVA à décaisser :</strong> Payée le 20 ⇒ TE = 15 + 20 = <strong>35 jours</strong> ; TVA collectée = 2 400 k€, TVA déductible = 1 200 k€ ⇒ Solde = 1 200 k€ ⇒ CS = 1 200 / 12 000 = <strong>0,10</strong> → Ressource = 35 × 0,10 = <strong>3,5 jours</strong>.</li>
+              <li><strong>Totaux et BFRE normatif :</strong> Σ Besoins = 22,5 + 54,0 = <strong>76,5 j</strong> ; Σ Ressources = 18,0 + 3,5 = <strong>21,5 j</strong> ⇒ BFRE normatif = 76,5 − 21,5 = <strong>55 jours de CAHT</strong>.</li>
+              <li><strong>BFRE prévisionnel (N+1) :</strong> 14 400 × (55 / 360) = <strong>2 200 k€</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- PIED DE PAGE -->
+  <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 text-center text-xs text-slate-500 dark:text-slate-400 no-print">
+    DCG UE 6 · Finance d'entreprise — Chapitre 8 : La gestion du BFRE · Support pédagogique interactif
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIQUE JAVASCRIPT                                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    /* ---------------------------------------------------------------------
+     * 1. GESTION DU MODE CLAIR / SOMBRE
+     * --------------------------------------------------------------------- */
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const iconMoon = document.getElementById('icon-moon');
+    const iconSun = document.getElementById('icon-sun');
+
+    function updateThemeIcons() {
+      const isDark = document.documentElement.classList.contains('dark');
+      iconMoon.classList.toggle('hidden', isDark);
+      iconSun.classList.toggle('hidden', !isDark);
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      updateThemeIcons();
+    });
+
+    /* ---------------------------------------------------------------------
+     * 2. GESTION DES 3 ONGLETS PRINCIPAUX
+     * --------------------------------------------------------------------- */
+    function switchTab(tabName) {
+      const tabs = ['cours', 'mindmap', 'quiz'];
+      tabs.forEach((name) => {
+        const panel = document.getElementById('panel-' + name);
+        const btn = document.getElementById('tab-btn-' + name);
+        const isActive = name === tabName;
+
+        panel.classList.toggle('hidden', !isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+
+        if (isActive) {
+          btn.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
+          btn.classList.remove('text-indigo-100', 'hover:bg-white/10');
+        } else {
+          btn.classList.remove('bg-white', 'text-navy-900', 'shadow-sm');
+          btn.classList.add('text-indigo-100', 'hover:bg-white/10');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ---------------------------------------------------------------------
+     * 3. BOUTONS "AFFICHER / MASQUER LA CORRECTION"
+     * --------------------------------------------------------------------- */
+    function toggleCorrection(elementId, buttonEl) {
+      const box = document.getElementById(elementId);
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden');
+      buttonEl.textContent = isHidden ? 'Masquer la correction' : 'Afficher la correction';
+    }
+
+    /* ---------------------------------------------------------------------
+     * 4. FILTRE DU RÉFÉRENTIEL DES POSTES (COURS PARTIE II)
+     * --------------------------------------------------------------------- */
+    function filterPostes(type, btnEl) {
+      document.querySelectorAll('.poste-filter').forEach((b) => {
+        b.classList.remove('bg-indigo-600', 'text-white');
+        b.classList.add('bg-slate-200', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+      });
+      btnEl.classList.add('bg-indigo-600', 'text-white');
+      btnEl.classList.remove('bg-slate-200', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+
+      document.querySelectorAll('#postes-tbody tr').forEach((row) => {
+        if (type === 'all' || row.dataset.type === type) {
+          row.classList.remove('hidden');
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+    }
+
+    /* ---------------------------------------------------------------------
+     * 5. INTERACTIVITÉ DE LA CARTE MENTALE (ONGLET 2)
+     * --------------------------------------------------------------------- */
+    const mindmapTips = {
+      0: {
+        title: 'Vue d\'ensemble : La gestion du BFRE',
+        text: 'Le BFRE est la première cause de défaillance des PME. À l\'examen DCG, sachez toujours lier vos calculs (jours de CAHT et montant en €) à un diagnostic financier concret et à des recommandations chiffrées.'
+      },
+      1: {
+        title: 'Branche I : Comprendre (Structurel vs Conjoncturel)',
+        text: 'Règle d\'or de l\'équilibre financier : le BFRE structurel (moyen) doit être couvert par le Fonds de Roulement Net Global (ressources stables). Seules les pointes conjoncturelles se financent à court terme (escompte, affacturage, Dailly, découverts).'
+      },
+      2: {
+        title: 'Branche II : Mesurer et prévoir',
+        text: 'La méthode directe est rapide mais peu explicative. N\'oubliez jamais de vérifier si l\'énoncé utilise une année commerciale de 360 jours (cas quasi systématique en DCG) et gardez en tête la limite de l\'hypothèse de proportionnalité.'
+      },
+      3: {
+        title: 'Branche III : Tableau du BFRE normatif (Méthode des experts-comptables)',
+        text: 'Pièges classiques au DCG : 1) Un délai "fin de mois" ajoute toujours 15 jours en moyenne (30 j fin de mois = 45 j). 2) Les ventes à l\'export (hors UE) sont HT → CS = 1,00. 3) Ne confondez pas Besoins (Actif) et Ressources (Passif) !'
+      },
+      4: {
+        title: 'Branche IV : Piloter et optimiser',
+        text: 'En période de forte croissance, surveillez l\'effet de ciseaux (CA ↗ mais ETE ↘). Dans vos recommandations, distinguez toujours les actions sur les TE (stocks, relances clients, acomptes, négociation fournisseurs) et celles sur les CS (coûts de production).'
+      }
+    };
+
+    function focusMindmapNode(nodeId) {
+      for (let i = 0; i <= 4; i++) {
+        const el = document.getElementById('mm-node-' + i);
+        if (i === nodeId) {
+          el.classList.add('mm-active');
+          el.classList.remove('mm-dimmed');
+        } else {
+          el.classList.remove('mm-active');
+          el.classList.add('mm-dimmed');
+        }
+      }
+      const tipBox = document.getElementById('mm-tip-box');
+      document.getElementById('mm-tip-title').textContent = mindmapTips[nodeId].title;
+      document.getElementById('mm-tip-text').textContent = mindmapTips[nodeId].text;
+      tipBox.classList.remove('hidden');
+    }
+
+    function resetMindmapFocus() {
+      for (let i = 0; i <= 4; i++) {
+        const el = document.getElementById('mm-node-' + i);
+        el.classList.remove('mm-active', 'mm-dimmed');
+      }
+      document.getElementById('mm-tip-box').classList.add('hidden');
+    }
+
+    /* ---------------------------------------------------------------------
+     * 6. SOUS-ONGLETS DE L'ONGLET 3 (QCM vs EXERCICE GUIDÉ)
+     * --------------------------------------------------------------------- */
+    function switchSubTab(mode) {
+      const isQcm = mode === 'qcm';
+      document.getElementById('subpanel-qcm').classList.toggle('hidden', !isQcm);
+      document.getElementById('subpanel-exo').classList.toggle('hidden', isQcm);
+
+      const btnQcm = document.getElementById('subtab-qcm');
+      const btnExo = document.getElementById('subtab-exo');
+
+      if (isQcm) {
+        btnQcm.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+        btnQcm.classList.remove('text-slate-700', 'dark:text-slate-300');
+        btnExo.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+        btnExo.classList.add('text-slate-700', 'dark:text-slate-300');
+      } else {
+        btnExo.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+        btnExo.classList.remove('text-slate-700', 'dark:text-slate-300');
+        btnQcm.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+        btnQcm.classList.add('text-slate-700', 'dark:text-slate-300');
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+     * 7. QCM INTERACTIF (10 QUESTIONS)
+     * --------------------------------------------------------------------- */
+    const qcmData = [
+      {
+        q: "Comment doit idéalement être financé le BFRE moyen (structurel) pour garantir l'équilibre financier ?",
+        options: [
+          "Par des découverts bancaires renouvelés en permanence",
+          "Par des ressources stables (Fonds de roulement)",
+          "Uniquement par l'escompte d'effets de commerce",
+          "Il ne nécessite aucun financement"
+        ],
+        correct: 1,
+        exp: "Le BFRE moyen constitue un besoin permanent (structurel) : il doit être financé par des ressources stables. Les concours bancaires courants servent uniquement aux besoins conjoncturels."
+      },
+      {
+        q: "En quelle unité est exprimé le BFRE normatif ?",
+        options: [
+          "En pourcentage du résultat net",
+          "En euros par salarié",
+          "En jours de chiffre d'affaires hors taxes (CAHT)",
+          "En mois d'achats TTC"
+        ],
+        correct: 2,
+        exp: "Le BFRE normatif s'exprime toujours en nombre de jours de chiffre d'affaires hors taxes (CAHT), ce qui permet les comparaisons et les prévisions."
+      },
+      {
+        q: "Si le BFRE normatif est de 36 jours de CAHT et le CAHT prévisionnel de 10 000 k€, quel est le BFRE prévisionnel ?",
+        options: [
+          "360 k€",
+          "1 000 k€",
+          "1 200 k€",
+          "3 600 k€"
+        ],
+        correct: 1,
+        exp: "BFRE prévisionnel = 10 000 × (36 / 360) = 1 000 k€."
+      },
+      {
+        q: "Un client règle ses factures à « 30 jours fin de mois, le 5 ». Quel est son temps d'écoulement (TE) moyen ?",
+        options: [
+          "35 jours",
+          "45 jours",
+          "50 jours",
+          "65 jours"
+        ],
+        correct: 2,
+        exp: "30 jours fin de mois correspond à (30 + 60) / 2 = 45 jours en moyenne. En ajoutant le paiement le 5 du mois suivant : 45 + 5 = 50 jours."
+      },
+      {
+        q: "La TVA à décaisser est réglée le 20 du mois suivant. Quel est le temps d'écoulement (TE) correspondant ?",
+        options: [
+          "20 jours",
+          "30 jours",
+          "35 jours",
+          "50 jours"
+        ],
+        correct: 2,
+        exp: "La TVA s'accumule sur le mois (moyenne de 15 jours) puis est réglée le 20 du mois suivant : TE = 15 + 20 = 35 jours (ou (20 + 50) / 2 = 35 jours)."
+      },
+      {
+        q: "Une entreprise réalise 100 % de ses ventes à l'exportation (hors Union européenne). Quel est le coefficient de structure (CS) du poste Clients ?",
+        options: [
+          "0,80",
+          "1,00",
+          "1,20",
+          "0,20"
+        ],
+        correct: 1,
+        exp: "Les ventes hors UE ne sont pas soumises à la TVA française : elles sont facturées HT. Le CS vaut donc CAHT / CAHT = 1,00 (contre 1,20 avec une TVA à 20 %)."
+      },
+      {
+        q: "Dans le tableau de détermination du BFRE normatif, comment classe-t-on les « Dettes fournisseurs » et les « Charges sociales » ?",
+        options: [
+          "En Besoins (Actif cyclique)",
+          "En Ressources / Dégagements (Passif exigible)",
+          "Les fournisseurs en Besoins et les charges sociales en Ressources",
+          "Ils ne figurent pas dans le BFRE normatif"
+        ],
+        correct: 1,
+        exp: "Les dettes d'exploitation (fournisseurs, salaires nets, charges sociales, TVA à décaisser) retardent les décaissements : ce sont des Ressources (dégagements) de financement."
+      },
+      {
+        q: "Qu'est-ce que l'« effet de ciseaux » en période de forte croissance du chiffre d'affaires ?",
+        options: [
+          "Une baisse simultanée des ventes et des stocks",
+          "Une hausse du BFRE plus rapide que celle de l'EBE, entraînant une baisse de l'ETE",
+          "Un crédit fournisseurs supérieur au crédit clients",
+          "Une réduction automatique des délais de paiement clients"
+        ],
+        correct: 1,
+        exp: "Lors d'un effet de ciseaux, l'activité augmente mais la hausse mal maîtrisée du BFRE (ΔBFRE) absorbe plus que l'augmentation de l'EBE : l'ETE (EBE − ΔBFRE) se dégrade."
+      },
+      {
+        q: "Parmi les secteurs suivants issus du cours, lesquels présentent un BFR normatif moyen NÉGATIF (une ressource en fonds de roulement) ?",
+        options: [
+          "Conseil et Industries textiles",
+          "Agences de voyage et Industries mécaniques",
+          "Distribution alimentaire et Restauration",
+          "Bâtiment et Services informatiques"
+        ],
+        correct: 2,
+        exp: "Dans la distribution alimentaire (−7 j) et la restauration (−24 j), les clients paient au comptant tandis que les fournisseurs sont payés à crédit et les stocks tournent très vite."
+      },
+      {
+        q: "Parmi ces actions, laquelle agit sur le COEFFICIENT DE STRUCTURE (CS) et non sur le temps d'écoulement (TE) ?",
+        options: [
+          "Mettre en place le juste-à-temps",
+          "Demander des acomptes aux clients",
+          "Utiliser des matières premières moins coûteuses",
+          "Négocier un allongement du délai fournisseurs"
+        ],
+        correct: 2,
+        exp: "Utiliser des matières moins coûteuses réduit le coût d'achat annuel rapporté au CAHT, donc diminue le coefficient de structure (CS) des stocks. Les trois autres actions modifient les délais (TE)."
+      }
+    ];
+
+    let qcmAnswers = {};
+
+    function renderQCM() {
+      const container = document.getElementById('qcm-container');
+      container.innerHTML = '';
+
+      qcmData.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5';
+
+        let optionsHtml = '';
+        item.options.forEach((opt, optIdx) => {
+          const answered = qcmAnswers[idx] !== undefined;
+          const isSelected = qcmAnswers[idx] === optIdx;
+          const isRight = optIdx === item.correct;
+
+          let btnClasses = 'w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium transition flex items-center justify-between gap-2 ';
+          if (!answered) {
+            btnClasses += 'border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-200';
+          } else if (isRight) {
+            btnClasses += 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-semibold';
+          } else if (isSelected && !isRight) {
+            btnClasses += 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+          } else {
+            btnClasses += 'border-slate-200 dark:border-slate-800 opacity-60 text-slate-500';
+          }
+
+          optionsHtml += `
+            <button type="button" ${answered ? 'disabled' : ''} onclick="answerQCM(${idx}, ${optIdx})" class="${btnClasses}">
+              <span>${opt}</span>
+              ${answered && isRight ? '<span class="text-emerald-600 font-bold">✓</span>' : ''}
+              ${answered && isSelected && !isRight ? '<span class="text-rose-600 font-bold">✗</span>' : ''}
+            </button>
+          `;
+        });
+
+        const answered = qcmAnswers[idx] !== undefined;
+        const expHtml = answered
+          ? `<div class="mt-3 p-3.5 rounded-xl text-xs sm:text-sm ${qcmAnswers[idx] === item.correct ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 border border-amber-200 dark:border-amber-800'}">
+               <strong>Explication :</strong> ${item.exp}
+             </div>`
+          : '';
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3 mb-3">
+            <span class="w-7 h-7 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <h4 class="text-sm sm:text-base font-bold text-navy-900 dark:text-white leading-snug">${item.q}</h4>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${optionsHtml}</div>
+          ${expHtml}
+        `;
+        container.appendChild(card);
+      });
+
+      updateQCMStats();
+    }
+
+    function answerQCM(qIdx, optIdx) {
+      qcmAnswers[qIdx] = optIdx;
+      renderQCM();
+    }
+
+    function updateQCMStats() {
+      const total = qcmData.length;
+      const answeredCount = Object.keys(qcmAnswers).length;
+      let score = 0;
+      Object.keys(qcmAnswers).forEach((k) => {
+        if (qcmAnswers[k] === qcmData[k].correct) score++;
+      });
+
+      document.getElementById('qcm-progress-text').textContent = `${answeredCount} / ${total} questions répondues`;
+      document.getElementById('qcm-score-badge').textContent = `Score : ${score} / ${total}`;
+      document.getElementById('qcm-progress-bar').style.width = `${(answeredCount / total) * 100}%`;
+    }
+
+    function resetQCM() {
+      qcmAnswers = {};
+      renderQCM();
+    }
+
+    /* ---------------------------------------------------------------------
+     * 8. EXERCICE PRATIQUE GUIDÉ : VÉRIFICATION
+     * --------------------------------------------------------------------- */
+    function checkExo() {
+      const inputs = document.querySelectorAll('.exo-input');
+      let correctCount = 0;
+
+      inputs.forEach((input) => {
+        const expected = parseFloat(input.dataset.ans);
+        // Accepte virgule ou point et espaces
+        const raw = input.value.trim().replace(/\s+/g, '').replace(',', '.');
+        const userVal = parseFloat(raw);
+
+        input.classList.remove(
+          'border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40', 'text-emerald-800', 'dark:text-emerald-200',
+          'border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/40', 'text-rose-800', 'dark:text-rose-200'
+        );
+
+        if (!isNaN(userVal) && Math.abs(userVal - expected) < 0.05) {
+          correctCount++;
+          input.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40', 'text-emerald-800', 'dark:text-emerald-200');
+        } else {
+          input.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/40', 'text-rose-800', 'dark:text-rose-200');
+        }
+      });
+
+      const fb = document.getElementById('exo-feedback');
+      if (correctCount === inputs.length) {
+        fb.className = 'text-sm font-bold text-emerald-600 dark:text-emerald-400 ml-auto';
+        fb.textContent = `Bravo ! ${correctCount} / ${inputs.length} réponses exactes.`;
+      } else {
+        fb.className = 'text-sm font-semibold text-amber-600 dark:text-amber-400 ml-auto';
+        fb.textContent = `${correctCount} / ${inputs.length} champs corrects. Vérifiez les cases en rouge ou affichez la correction.`;
+      }
+    }
+
+    function resetExo() {
+      document.querySelectorAll('.exo-input').forEach((input) => {
+        input.value = '';
+        input.classList.remove(
+          'border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40', 'text-emerald-800', 'dark:text-emerald-200',
+          'border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/40', 'text-rose-800', 'dark:text-rose-200'
+        );
+      });
+      document.getElementById('exo-feedback').textContent = '';
+    }
+
+    // Initialisation au chargement
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQCM();
+    });
+  </script>
+</body>
+</html>
